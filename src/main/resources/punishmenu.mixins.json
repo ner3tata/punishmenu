@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "me.ganz__.punishmenu.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ChatClickMixin", "ChatHudAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}
