@@ -157,7 +157,7 @@ public final class PunishScreenMenu extends Screen {
     }
 
     @Override
-    public boolean mouseMoved(double mouseX, double mouseY) {
+    public void mouseMoved(double mouseX, double mouseY) {
         if (!banTab) {
             String next = "";
             if (isSubmenuAt(mouseX, mouseY, "flood")) next = "flood";
@@ -175,7 +175,7 @@ public final class PunishScreenMenu extends Screen {
                 }
             }
         }
-        return super.mouseMoved(mouseX, mouseY);
+        super.mouseMoved(mouseX, mouseY);
     }
 
     private void punish(Punishment p) {
