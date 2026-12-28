@@ -28,18 +28,19 @@ public final class PunishScreenMenu extends Screen {
         p("5.10. Дезинформация игроков", "6h", "5.10. Дезинформация игроков"),
         p("5.11. Упоминание сторонних проектов", "1h", "5.11. Упоминание сторонних проектов"),
         p("5.12. Призывы к суициду", "4h", "5.12. Призывы к суициду"),
-        p("5.13. Реклама сторонних проектов и медиа ресурсов", "90d", "5.13. Реклама сторонних проектов и медиа ресурсов"),
+        p("5.13. Реклама сторонних проектов и медиа ресурсов", "90d", "Реклама"),
         p("5.14. Оскорбления родных / некорректные упоминания / само оскорбление", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
         p("5.15. Критика проекта", "5d", "5.15. Критика проекта"),
         p("5.16. Критика персонала проекта", "6h", "5.16. Критика персонала проекта"),
         p("5.17. Неуважительное общение с администрацией", "6h", "5.17. Неуважительное общение с администрацией"),
         p("5.18. Выпрашивание ресурсов или привилегий у администрации", "1h", "5.18. Выпрашивание ресурсов или привилегий у администрации"),
-        p("5.19. Оскорбление проекта OreMine", "300d", "5.19. Оскорбление проекта OreMine"),
+        p("5.19. Оскорбление проекта OreMine", "300d", "Оскорбление проекта"),
         p("5.20. Политическая агитация", "7d", "5.20. Политическая агитация"),
         p("5.21. Выпрашивание снятия или выдачи наказаний у администрации", "1h", "5.21. Выпрашивание снятия или выдачи наказаний у администрации"),
         p("5.22. Затрагивание расы", "12h", "5.22. Затрагивание расы"),
         p("5.23. Использование звуковых программ в голосовом чате", "1h", "5.23. Использование звуковых программ в голосовом чате"),
-        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов")
+        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов"),
+        p("Шум в войсе", "15m", "Шум в войсе")
     );
 
     private static final List<Punishment> BANS = List.of(
@@ -138,6 +139,7 @@ public final class PunishScreenMenu extends Screen {
     private String submenuKey(int index) {
         return switch (index) {
             case 0 -> "flood";
+            case 2 -> "massflood";
             case 7 -> "inappropriate";
             case 13 -> "family";
             case 21 -> "religion";
@@ -150,12 +152,15 @@ public final class PunishScreenMenu extends Screen {
             case "flood" -> List.of(
                 p("Участник группового флуда", "1h", "Участник группового флуда")
             );
+            case "massflood" -> List.of(
+                p("Участник массового флуда", "1h", "Участник массового флуда")
+            );
             case "inappropriate" -> List.of(
                 p("5.8. Неадекватное поведение", "10h", "5.8. Неадекватное поведение")
             );
             case "family" -> List.of(
-                p("Некк. упом родни", "20d", "Некк. упом родни"),
-                p("Само оскорбление родни", "20d", "Само оскорбление родни")
+                p("Некк. упом родни", "7h", "Некк. упом родни"),
+                p("Само оскорбление родни", "7h", "Само оскорбление родни")
             );
             case "religion" -> List.of(
                 p("Затрагивание религии", "12h", "Затрагивание религии")
@@ -167,6 +172,7 @@ public final class PunishScreenMenu extends Screen {
     private int submenuIndex(String key) {
         int absolute = switch (key) {
             case "flood" -> 0;
+            case "massflood" -> 2;
             case "inappropriate" -> 7;
             case "family" -> 13;
             case "religion" -> 21;
@@ -207,7 +213,7 @@ public final class PunishScreenMenu extends Screen {
         outlines.clear();
         List<Punishment> list = currentList();
         panelWidth = Math.min(520, width - 16);
-        panelHeight = Math.min(390, height - 12);
+        panelHeight = Math.min(350, height - 12);
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
         columnWidth = (panelWidth - 28) / 2;
@@ -331,6 +337,10 @@ public final class PunishScreenMenu extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
         context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8202020);
+        // Subtle frame and header separator for a cleaner, more cohesive menu.
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 2, 0xFF454545);
+        context.fill(panelLeft, panelTop + 57, panelLeft + panelWidth, panelTop + 58, 0xFF454545);
+        context.fill(panelLeft, panelTop + panelHeight - 34, panelLeft + panelWidth, panelTop + panelHeight - 33, 0xFF454545);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer, (banTab ? "Баны" : "Муты") + " · страница " + (page + 1),
             width / 2, panelTop + panelHeight - 8, 0xAAAAAA);
