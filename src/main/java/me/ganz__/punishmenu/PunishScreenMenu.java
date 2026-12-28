@@ -124,9 +124,9 @@ public final class PunishScreenMenu extends Screen {
         @Override
         protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            context.fill(x, y, x + w, y + h, 0xFF101010);
+            context.fill(x, y, x + w, y + h, 0xFF071421);
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
-                isHovered() ? 0xFF858585 : 0xFF777777);
+                isHovered() ? 0xFF347EAA : 0xFF24465F);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
             Text message = getMessage();
             String label = message.getString();
@@ -232,23 +232,18 @@ public final class PunishScreenMenu extends Screen {
         buttonHeight = Math.max(16, Math.min(20, rowPitch - 2));
 
         int tabY = panelTop + 27;
-        int tabGap = 6;
-        int tabW = (panelWidth - 20 - tabGap * 2) / 3;
+        int tabGap = 10;
+        int tabW = (panelWidth - 20 - tabGap) / 2;
         int tabX0 = panelLeft + 10;
         Text muteText = Text.literal(!banTab && !historyTab ? "✓ МУТЫ" : "МУТЫ")
-            .formatted(!banTab && !historyTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+            .formatted(!banTab && !historyTab ? Formatting.AQUA : Formatting.GRAY, Formatting.BOLD);
         Text banText = Text.literal(banTab ? "✓ БАНЫ" : "БАНЫ")
-            .formatted(banTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
-        Text historyText = Text.literal(historyTab ? "✓ ИСТОРИЯ" : "ИСТОРИЯ")
-            .formatted(historyTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+            .formatted(banTab ? Formatting.AQUA : Formatting.GRAY, Formatting.BOLD);
         addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab, b -> {
             banTab = false; historyTab = false; page = 0; openSubmenu = ""; init();
         });
         addMenuButton(banText, tabX0 + tabW + tabGap, tabY, tabW, 22, banTab, b -> {
             banTab = true; historyTab = false; page = 0; openSubmenu = ""; init();
-        });
-        addMenuButton(historyText, tabX0 + (tabW + tabGap) * 2, tabY, tabW, 22, historyTab, b -> {
-            banTab = false; historyTab = true; page = 0; openSubmenu = ""; init();
         });
 
         int pageStart = page * PAGE_SIZE;
@@ -304,6 +299,15 @@ public final class PunishScreenMenu extends Screen {
         addMenuButton(Text.literal("›"), panelLeft + panelWidth - 58, footerY, 48, 21, false, b -> {
             if (page + 1 < pageCount()) { page++; openSubmenu = ""; init(); }
         });
+        // History is a utility action in the lower-right, not a third top-level tab.
+        addMenuButton(Text.literal(historyTab ? "НАЗАД" : "ИСТОРИЯ"),
+            panelLeft + panelWidth - 98, footerY - 25, 88, 19, historyTab, b -> {
+                historyTab = !historyTab;
+                banTab = false;
+                page = 0;
+                openSubmenu = "";
+                init();
+            });
     }
 
     @Override
@@ -356,15 +360,17 @@ public final class PunishScreenMenu extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8202020);
-        // Subtle frame and header separator for a cleaner, more cohesive menu.
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 2, 0xFF454545);
-        context.fill(panelLeft, panelTop + 57, panelLeft + panelWidth, panelTop + 58, 0xFF454545);
-        context.fill(panelLeft, panelTop + panelHeight - 34, panelLeft + panelWidth, panelTop + panelHeight - 33, 0xFF454545);
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8101D32);
+        // OreMine-inspired deep navy panel, blue frame and cyan dividers.
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 2, 0xFF42A5D5);
+        context.fill(panelLeft, panelTop + 57, panelLeft + panelWidth, panelTop + 58, 0xFF28577A);
+        context.fill(panelLeft, panelTop + panelHeight - 34, panelLeft + panelWidth, panelTop + panelHeight - 33, 0xFF28577A);
+        context.fill(panelLeft, panelTop, panelLeft + 2, panelTop + panelHeight, 0xFF28577A);
+        context.fill(panelLeft + panelWidth - 2, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF28577A);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
         String sectionName = historyTab ? "История мутов" : (banTab ? "Баны" : "Муты");
         context.drawCenteredTextWithShadow(textRenderer, sectionName + " · страница " + (page + 1),
-            width / 2, panelTop + panelHeight - 8, 0xAAAAAA);
+            width / 2, panelTop + panelHeight - 8, 0xFF9CCBE5);
         if (historyTab) {
             List<MuteHistory.Entry> history = MuteHistory.entries();
             int start = page * 7;
@@ -379,12 +385,12 @@ public final class PunishScreenMenu extends Screen {
                     int y = panelTop + 63 + row * 34;
                     int left = panelLeft + 10;
                     int right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 30, 0xFF151515);
-                    context.fill(left + 2, y + 2, right - 2, y + 28, 0xFF454545);
+                    context.fill(left, y, right, y + 30, 0xFF071421);
+                    context.fill(left + 2, y + 2, right - 2, y + 28, 0xFF24465F);
                     String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
                     String second = "Причина: " + entry.reason();
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
-                        left + 9, y + 5, 0xFFFFD34E);
+                        left + 9, y + 5, 0xFF65C8F2);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
                         left + 9, y + 17, 0xFFFFFFFF);
                 }
@@ -395,12 +401,12 @@ public final class PunishScreenMenu extends Screen {
         }
         super.render(context, mouseX, mouseY, delta);
 
-        // Gold outline for hover; selected tab gets a persistent gold outline.
+        // Cyan outline for hover; selected tab gets a persistent blue outline.
         for (Outline outline : outlines) {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected()) {
-                int color = 0xFFFFD34E;
+                int color = 0xFF45B8FF;
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
