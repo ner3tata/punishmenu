@@ -28,6 +28,7 @@ public final class PunishScreenMenu extends Screen {
         p("5.10. Дезинформация игроков", "6h", "5.10. Дезинформация игроков"),
         p("5.11. Упоминание сторонних проектов", "1h", "5.11. Упоминание сторонних проектов"),
         p("5.12. Призывы к суициду", "4h", "5.12. Призывы к суициду"),
+        p("Шум в войсе", "15m", "Шум в войсе"),
         p("5.13. Реклама сторонних проектов и медиа ресурсов", "90d", "Реклама"),
         p("5.14. Оскорбления родных / некорректные упоминания / само оскорбление", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
         p("5.15. Критика проекта", "5d", "5.15. Критика проекта"),
@@ -39,8 +40,7 @@ public final class PunishScreenMenu extends Screen {
         p("5.21. Выпрашивание снятия или выдачи наказаний у администрации", "1h", "5.21. Выпрашивание снятия или выдачи наказаний у администрации"),
         p("5.22. Затрагивание расы", "12h", "5.22. Затрагивание расы"),
         p("5.23. Использование звуковых программ в голосовом чате", "1h", "5.23. Использование звуковых программ в голосовом чате"),
-        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов"),
-        p("Шум в войсе", "15m", "Шум в войсе")
+        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов")
     );
 
     private static final List<Punishment> BANS = List.of(
@@ -78,6 +78,7 @@ public final class PunishScreenMenu extends Screen {
     private record Outline(int x, int y, int width, int height, boolean selected) {}
     private final String target;
     private boolean banTab;
+    private boolean historyTab;
     private int page = 0;
     private String openSubmenu = "";
     private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
@@ -91,6 +92,15 @@ public final class PunishScreenMenu extends Screen {
 
     private List<Punishment> currentList() {
         return banTab ? BANS : MUTES;
+    }
+
+    private int pageSize() {
+        return historyTab ? 7 : PAGE_SIZE;
+    }
+
+    private int pageCount() {
+        int size = historyTab ? MuteHistory.entries().size() : currentList().size();
+        return Math.max(1, (size + pageSize() - 1) / pageSize());
     }
 
     private int rows() {
@@ -141,8 +151,8 @@ public final class PunishScreenMenu extends Screen {
             case 0 -> "flood";
             case 2 -> "massflood";
             case 7 -> "inappropriate";
-            case 13 -> "family";
-            case 21 -> "religion";
+            case 14 -> "family";
+            case 22 -> "religion";
             default -> "";
         };
     }
@@ -174,8 +184,8 @@ public final class PunishScreenMenu extends Screen {
             case "flood" -> 0;
             case "massflood" -> 2;
             case "inappropriate" -> 7;
-            case "family" -> 13;
-            case "religion" -> 21;
+            case "family" -> 14;
+            case "religion" -> 22;
             default -> -1;
         };
         return absolute < 0 ? -1 : absolute - page * PAGE_SIZE;
@@ -221,22 +231,29 @@ public final class PunishScreenMenu extends Screen {
         rowPitch = Math.max(18, Math.min(25, (panelHeight - 112) / Math.max(1, rowCount)));
         buttonHeight = Math.max(16, Math.min(20, rowPitch - 2));
 
-        Text muteText = Text.literal(banTab ? "МУТЫ" : "✓ МУТЫ")
-            .formatted(banTab ? Formatting.GRAY : Formatting.GOLD, Formatting.BOLD);
+        int tabY = panelTop + 27;
+        int tabGap = 6;
+        int tabW = (panelWidth - 20 - tabGap * 2) / 3;
+        int tabX0 = panelLeft + 10;
+        Text muteText = Text.literal(!banTab && !historyTab ? "✓ МУТЫ" : "МУТЫ")
+            .formatted(!banTab && !historyTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
         Text banText = Text.literal(banTab ? "✓ БАНЫ" : "БАНЫ")
             .formatted(banTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
-        int tabY = panelTop + 27;
-        int tabW = columnWidth;
-        addMenuButton(muteText, colX(0), tabY, tabW, 22, !banTab, b -> {
-            banTab = false; openSubmenu = ""; init();
+        Text historyText = Text.literal(historyTab ? "✓ ИСТОРИЯ" : "ИСТОРИЯ")
+            .formatted(historyTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+        addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab, b -> {
+            banTab = false; historyTab = false; page = 0; openSubmenu = ""; init();
         });
-        addMenuButton(banText, colX(1), tabY, tabW, 22, banTab, b -> {
-            banTab = true; openSubmenu = ""; init();
+        addMenuButton(banText, tabX0 + tabW + tabGap, tabY, tabW, 22, banTab, b -> {
+            banTab = true; historyTab = false; page = 0; openSubmenu = ""; init();
+        });
+        addMenuButton(historyText, tabX0 + (tabW + tabGap) * 2, tabY, tabW, 22, historyTab, b -> {
+            banTab = false; historyTab = true; page = 0; openSubmenu = ""; init();
         });
 
         int pageStart = page * PAGE_SIZE;
         int pageEnd = Math.min(pageStart + PAGE_SIZE, list.size());
-        for (int i = pageStart; i < pageEnd; i++) {
+        if (!historyTab) for (int i = pageStart; i < pageEnd; i++) {
             Punishment punishment = list.get(i);
             int relative = i - pageStart;
             int col = relative % 2, row = relative / 2;
@@ -264,7 +281,7 @@ public final class PunishScreenMenu extends Screen {
             }
         }
 
-        if (!openSubmenu.isEmpty() && !banTab) {
+        if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
             int idx = submenuIndex(openSubmenu);
             List<Punishment> choices = submenuChoices(openSubmenu);
             popupWidth = Math.min(columnWidth, 250);
@@ -285,13 +302,13 @@ public final class PunishScreenMenu extends Screen {
         addMenuButton(Text.literal("ЗАКРЫТЬ"), panelLeft + (panelWidth - 120) / 2,
             footerY, 120, 21, false, b -> close());
         addMenuButton(Text.literal("›"), panelLeft + panelWidth - 58, footerY, 48, 21, false, b -> {
-            if ((page + 1) * PAGE_SIZE < list.size()) { page++; openSubmenu = ""; init(); }
+            if (page + 1 < pageCount()) { page++; openSubmenu = ""; init(); }
         });
     }
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
-        if (!banTab) {
+        if (!banTab && !historyTab) {
             String hovered = "";
             List<Punishment> list = currentList();
             int pageStart = page * PAGE_SIZE;
@@ -330,6 +347,9 @@ public final class PunishScreenMenu extends Screen {
             command = root + " " + target + " " + punishment.duration() + " " + punishment.reason();
         }
         client.getNetworkHandler().sendChatCommand(command);
+        if (!banTab) {
+            MuteHistory.add(target, punishment.duration(), punishment.reason());
+        }
         close();
     }
 
@@ -342,9 +362,35 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft, panelTop + 57, panelLeft + panelWidth, panelTop + 58, 0xFF454545);
         context.fill(panelLeft, panelTop + panelHeight - 34, panelLeft + panelWidth, panelTop + panelHeight - 33, 0xFF454545);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
-        context.drawCenteredTextWithShadow(textRenderer, (banTab ? "Баны" : "Муты") + " · страница " + (page + 1),
+        String sectionName = historyTab ? "История мутов" : (banTab ? "Баны" : "Муты");
+        context.drawCenteredTextWithShadow(textRenderer, sectionName + " · страница " + (page + 1),
             width / 2, panelTop + panelHeight - 8, 0xAAAAAA);
-        if (!openSubmenu.isEmpty() && !banTab) {
+        if (historyTab) {
+            List<MuteHistory.Entry> history = MuteHistory.entries();
+            int start = page * 7;
+            int end = Math.min(start + 7, history.size());
+            if (history.isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
+                    width / 2, panelTop + 105, 0xFFBBBBBB);
+            } else {
+                for (int i = start; i < end; i++) {
+                    MuteHistory.Entry entry = history.get(i);
+                    int row = i - start;
+                    int y = panelTop + 63 + row * 34;
+                    int left = panelLeft + 10;
+                    int right = panelLeft + panelWidth - 10;
+                    context.fill(left, y, right, y + 30, 0xFF151515);
+                    context.fill(left + 2, y + 2, right - 2, y + 28, 0xFF454545);
+                    String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
+                    String second = "Причина: " + entry.reason();
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
+                        left + 9, y + 5, 0xFFFFD34E);
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
+                        left + 9, y + 17, 0xFFFFFFFF);
+                }
+            }
+        }
+        if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
             context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF171717);
         }
         super.render(context, mouseX, mouseY, delta);
