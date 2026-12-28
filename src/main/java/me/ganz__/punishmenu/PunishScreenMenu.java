@@ -7,10 +7,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 public final class PunishScreenMenu extends Screen {
-    private static final int PAGE_SIZE = 12;
-
     private static Punishment p(String label, String duration, String reason) {
         return new Punishment(label, duration, reason);
     }
@@ -74,119 +73,209 @@ public final class PunishScreenMenu extends Screen {
         p("6.29. Намеренное причинение вреда проекту", "12d", "6.29. Намеренное причинение вреда проекту")
     );
 
+    private record Outline(int x, int y, int width, int height, boolean selected) {}
     private final String target;
     private boolean banTab;
-    private int page;
     private String openSubmenu = "";
-    private int panelLeft;
-    private int panelTop;
+    private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
+    private final List<Outline> outlines = new ArrayList<>();
+    private int popupX, popupY, popupWidth, popupHeight;
 
     public PunishScreenMenu(String target) {
         super(Text.literal("Punish Menu"));
         this.target = target;
     }
 
-    private int rowY(int relative) { return panelTop + 56 + (relative / 2) * 25; }
-    private int colX(int relative) { return panelLeft + 8 + (relative % 2) * 161; }
+    private List<Punishment> currentList() {
+        return banTab ? BANS : MUTES;
+    }
 
-    private boolean isSubmenuAt(double mx, double my, String key) {
-        List<Punishment> list = banTab ? BANS : MUTES;
-        int idx = key.equals("flood") ? 0 : 21;
-        if (banTab || idx < page * PAGE_SIZE || idx >= Math.min((page + 1) * PAGE_SIZE, list.size())) return false;
-        int rel = idx - page * PAGE_SIZE;
-        int x = colX(rel), y = rowY(rel);
-        return mx >= x - 1 && mx <= x + 156 && my >= y - 2 && my <= y + 67;
+    private int rows() {
+        return (currentList().size() + 1) / 2;
+    }
+
+    private int rowY(int row) {
+        return panelTop + 63 + row * rowPitch;
+    }
+
+    private int colX(int col) {
+        return panelLeft + 10 + col * (columnWidth + 8);
+    }
+
+    private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected, ButtonWidget.PressAction action) {
+        addDrawableChild(ButtonWidget.builder(label, action).dimensions(x, y, w, h).build());
+        outlines.add(new Outline(x, y, w, h, selected));
+    }
+
+    private String submenuKey(int index) {
+        return switch (index) {
+            case 0 -> "flood";
+            case 13 -> "family";
+            case 21 -> "religion";
+            default -> "";
+        };
+    }
+
+    private List<Punishment> submenuChoices(String key) {
+        return switch (key) {
+            case "flood" -> List.of(
+                p("5.1. Флуд", "1h", "5.1. Флуд"),
+                p("5.3. Участник группового флуда", "1h", "5.3. Организация массового флуда")
+            );
+            case "family" -> List.of(
+                p("5.14. Оскорбление родных", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
+                p("5.14. Некорректные упоминания", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
+                p("5.14. Само оскорбление", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление")
+            );
+            case "religion" -> List.of(
+                p("5.22. Религия", "12h", "5.22. Затрагивание религии, расы"),
+                p("5.22. Расизм", "12h", "5.22. Затрагивание религии, расы")
+            );
+            default -> List.of();
+        };
+    }
+
+    private int submenuIndex(String key) {
+        return switch (key) {
+            case "flood" -> 0;
+            case "family" -> 13;
+            case "religion" -> 21;
+            default -> -1;
+        };
+    }
+
+    private int popupTargetX(int index, int popupW) {
+        int col = index % 2;
+        int anchorX = colX(col);
+        // Left-column entries open to the right; right-column entries open to the left.
+        return col == 0 ? Math.min(anchorX + columnWidth + 6, width - popupW - 6)
+                        : Math.max(anchorX - popupW - 6, 6);
+    }
+
+    private int popupTargetY(int index, int popupH) {
+        int row = index / 2;
+        return Math.max(6, Math.min(rowY(row), height - popupH - 6));
+    }
+
+    private boolean pointerInActiveArea(double mx, double my) {
+        if (openSubmenu.isEmpty()) return false;
+        int idx = submenuIndex(openSubmenu);
+        int row = idx / 2, col = idx % 2;
+        int ax = colX(col), ay = rowY(row);
+        int arrowX = col == 0 ? ax + columnWidth - 20 : ax;
+        if (mx >= arrowX - 2 && mx <= arrowX + 22 && my >= ay - 2 && my <= ay + buttonHeight + 2) return true;
+        return mx >= popupX - 3 && mx <= popupX + popupWidth + 3 && my >= popupY - 3 && my <= popupY + popupHeight + 3;
     }
 
     @Override
     protected void init() {
         clearChildren();
-        int panelWidth = 330;
+        outlines.clear();
+        List<Punishment> list = currentList();
+        panelWidth = Math.min(520, width - 16);
+        panelHeight = Math.min(390, height - 12);
         panelLeft = (width - panelWidth) / 2;
-        panelTop = (height - 270) / 2;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Муты"), b -> { banTab = false; page = 0; openSubmenu = ""; init(); })
-            .dimensions(panelLeft + 8, panelTop + 28, 153, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Баны"), b -> { banTab = true; page = 0; openSubmenu = ""; init(); })
-            .dimensions(panelLeft + 169, panelTop + 28, 153, 20).build());
+        panelTop = (height - panelHeight) / 2;
+        columnWidth = (panelWidth - 28) / 2;
+        int rowCount = (list.size() + 1) / 2;
+        rowPitch = Math.max(18, Math.min(25, (panelHeight - 100) / rowCount));
+        buttonHeight = Math.max(16, Math.min(20, rowPitch - 2));
 
-        List<Punishment> list = banTab ? BANS : MUTES;
-        int start = page * PAGE_SIZE;
-        int end = Math.min(start + PAGE_SIZE, list.size());
-        for (int i = start; i < end; i++) {
-            Punishment p = list.get(i);
-            int relative = i - start;
-            int x = colX(relative), y = rowY(relative);
-            boolean hasMenu = !banTab && (i == 0 || i == 21);
-            if (hasMenu) {
-                String key = i == 0 ? "flood" : "religion";
-                addDrawableChild(ButtonWidget.builder(Text.literal("›"), b -> { openSubmenu = openSubmenu.equals(key) ? "" : key; init(); })
-                    .dimensions(x, y, 20, 20).build());
-                addDrawableChild(ButtonWidget.builder(Text.literal(p.label() + " · " + p.duration()), b -> punish(p))
-                    .dimensions(x + 24, y, 129, 20).build());
+        Text muteText = Text.literal(banTab ? "МУТЫ" : "✓ МУТЫ")
+            .formatted(banTab ? Formatting.GRAY : Formatting.GOLD, Formatting.BOLD);
+        Text banText = Text.literal(banTab ? "✓ БАНЫ" : "БАНЫ")
+            .formatted(banTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+        int tabY = panelTop + 27;
+        int tabW = columnWidth;
+        addMenuButton(muteText, colX(0), tabY, tabW, 22, !banTab, b -> {
+            banTab = false; openSubmenu = ""; init();
+        });
+        addMenuButton(banText, colX(1), tabY, tabW, 22, banTab, b -> {
+            banTab = true; openSubmenu = ""; init();
+        });
+
+        for (int i = 0; i < list.size(); i++) {
+            Punishment punishment = list.get(i);
+            int col = i % 2, row = i / 2;
+            int x = colX(col), y = rowY(row);
+            String key = banTab ? "" : submenuKey(i);
+            int arrowWidth = key.isEmpty() ? 0 : 20;
+            int textX = col == 0 ? x : x + arrowWidth;
+            int textWidth = columnWidth - arrowWidth;
+            if (!key.isEmpty() && col == 0) {
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x, y, textWidth, buttonHeight, false, b -> punish(punishment));
+                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, b -> {
+                    openSubmenu = openSubmenu.equals(key) ? "" : key;
+                    init();
+                });
+            } else if (!key.isEmpty()) {
+                addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, b -> {
+                    openSubmenu = openSubmenu.equals(key) ? "" : key;
+                    init();
+                });
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x + arrowWidth, y, textWidth, buttonHeight, false, b -> punish(punishment));
             } else {
-                addDrawableChild(ButtonWidget.builder(Text.literal(p.label() + " · " + p.duration()), b -> punish(p))
-                    .dimensions(x, y, 153, 20).build());
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x, y, columnWidth, buttonHeight, false, b -> punish(punishment));
             }
         }
 
-        if (!openSubmenu.isEmpty() && !banTab) addSubmenuButtons();
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("‹"), b -> { if (page > 0) { page--; openSubmenu = ""; init(); } })
-            .dimensions(panelLeft + 8, panelTop + 238, 50, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> close())
-            .dimensions(panelLeft + 111, panelTop + 238, 108, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("›"), b -> {
-            if ((page + 1) * PAGE_SIZE < list.size()) { page++; openSubmenu = ""; init(); }
-        }).dimensions(panelLeft + 272, panelTop + 238, 50, 20).build());
-    }
-
-    private void addSubmenuButtons() {
-        int idx = openSubmenu.equals("flood") ? 0 : 21;
-        int rel = idx - page * PAGE_SIZE;
-        if (rel < 0 || rel >= PAGE_SIZE) return;
-        int x = colX(rel) + 24;
-        int y = rowY(rel) + 22;
-        List<Punishment> choices = openSubmenu.equals("flood")
-            ? List.of(p("5.1. Флуд", "1h", "5.1. Флуд"), p("5.3. Организация массового флуда (участник)", "1h", "5.3. Организация массового флуда"))
-            : List.of(p("5.22. Затрагивание религии", "12h", "5.22. Затрагивание религии, расы"), p("5.22. Затрагивание расы", "12h", "5.22. Затрагивание религии, расы"));
-        for (int i = 0; i < choices.size(); i++) {
-            Punishment choice = choices.get(i);
-            addDrawableChild(ButtonWidget.builder(Text.literal(choice.label() + " · " + choice.duration()), b -> punish(choice))
-                .dimensions(x, y + i * 22, 129, 20).build());
+        if (!openSubmenu.isEmpty() && !banTab) {
+            int idx = submenuIndex(openSubmenu);
+            List<Punishment> choices = submenuChoices(openSubmenu);
+            popupWidth = Math.min(columnWidth, 250);
+            popupHeight = choices.size() * (buttonHeight + 2) + 8;
+            popupX = popupTargetX(idx, popupWidth);
+            popupY = popupTargetY(idx, popupHeight);
+            for (int i = 0; i < choices.size(); i++) {
+                Punishment choice = choices.get(i);
+                addMenuButton(Text.literal(choice.label() + " · " + choice.duration()),
+                    popupX + 4, popupY + 4 + i * (buttonHeight + 2), popupWidth - 8, buttonHeight, false, b -> punish(choice));
+            }
         }
+
+        addMenuButton(Text.literal("ЗАКРЫТЬ"), panelLeft + (panelWidth - 120) / 2,
+            panelTop + panelHeight - 31, 120, 21, false, b -> close());
     }
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
         if (!banTab) {
-            String next = "";
-            if (isSubmenuAt(mouseX, mouseY, "flood")) next = "flood";
-            else if (isSubmenuAt(mouseX, mouseY, "religion")) next = "religion";
-            if (!next.isEmpty() && !next.equals(openSubmenu)) {
-                openSubmenu = next;
-                init();
-            } else if (next.isEmpty() && !openSubmenu.isEmpty()) {
-                int idx = openSubmenu.equals("flood") ? 0 : 21;
-                int rel = idx - page * PAGE_SIZE;
-                int x = colX(rel) + 24, y = rowY(rel) + 22;
-                if (mouseX < x || mouseX > x + 129 || mouseY < y || mouseY > y + 42) {
-                    openSubmenu = "";
-                    init();
+            String hovered = "";
+            List<Punishment> list = currentList();
+            for (int i = 0; i < list.size(); i++) {
+                String key = submenuKey(i);
+                if (key.isEmpty()) continue;
+                int col = i % 2, row = i / 2;
+                int x = colX(col), y = rowY(row);
+                int arrowX = col == 0 ? x + columnWidth - 20 : x;
+                if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
+                    hovered = key;
+                    break;
                 }
+            }
+            if (!hovered.isEmpty() && !hovered.equals(openSubmenu)) {
+                openSubmenu = hovered;
+                init();
+            } else if (hovered.isEmpty() && !openSubmenu.isEmpty() && !pointerInActiveArea(mouseX, mouseY)) {
+                openSubmenu = "";
+                init();
             }
         }
         super.mouseMoved(mouseX, mouseY);
     }
 
-    private void punish(Punishment p) {
+    private void punish(Punishment punishment) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.getNetworkHandler() == null) return;
         String command;
-        if (banTab && p.duration().equals("永久")) {
-            command = "ban " + target + " " + p.reason();
+        if (banTab && punishment.duration().equals("永久")) {
+            command = "ban " + target + " " + punishment.reason();
         } else {
             String root = banTab ? "tempban" : "tempmute";
-            command = root + " " + target + " " + p.duration() + " " + p.reason();
+            command = root + " " + target + " " + punishment.duration() + " " + punishment.reason();
         }
         client.getNetworkHandler().sendChatCommand(command);
         close();
@@ -195,12 +284,24 @@ public final class PunishScreenMenu extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
-        int panelWidth = 330;
-        int left = (width - panelWidth) / 2;
-        int top = (height - 270) / 2;
-        context.fill(left, top, left + panelWidth, top + 270, 0xE8202020);
-        context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, top + 9, 0xFFFFFF);
-        context.drawCenteredTextWithShadow(textRenderer, (banTab ? "Баны" : "Муты") + " · страница " + (page + 1), width / 2, top + 254, 0xAAAAAA);
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8202020);
+        context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
         super.render(context, mouseX, mouseY, delta);
+
+        // Gold outline for hover; selected tab gets a persistent gold outline.
+        for (Outline outline : outlines) {
+            boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
+                && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
+            if (hovered || outline.selected()) {
+                int color = 0xFFFFD34E;
+                context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
+                context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
+                context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
+                context.fill(outline.x() + outline.width() - 1, outline.y(), outline.x() + outline.width(), outline.y() + outline.height(), color);
+            }
+        }
+        if (!openSubmenu.isEmpty() && !banTab) {
+            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF171717);
+        }
     }
 }
