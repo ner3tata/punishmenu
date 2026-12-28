@@ -112,9 +112,10 @@ public final class PunishScreenMenu extends Screen {
 
         @Override
         protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-            super.renderWidget(context, mouseX, mouseY, delta);
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            context.fill(x + 2, y + 2, x + w - 2, y + h - 2, isHovered() ? 0xFF858585 : 0xFF777777);
+            context.fill(x, y, x + w, y + h, 0xFF101010);
+            context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
+                isHovered() ? 0xFF858585 : 0xFF777777);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
             context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
                 getMessage(), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
@@ -185,9 +186,12 @@ public final class PunishScreenMenu extends Screen {
         int idx = submenuIndex(openSubmenu);
         int row = idx / 2, col = idx % 2;
         int ax = colX(col), ay = rowY(row);
-        int arrowX = ax;
-        if (mx >= arrowX - 2 && mx <= arrowX + 22 && my >= ay - 2 && my <= ay + buttonHeight + 2) return true;
-        return mx >= popupX - 3 && mx <= popupX + popupWidth + 3 && my >= popupY - 3 && my <= popupY + popupHeight + 3;
+        int arrowX = col == 0 ? ax + columnWidth - 20 : ax;
+        int minX = Math.min(arrowX, popupX);
+        int maxX = Math.max(arrowX + 20, popupX + popupWidth);
+        if (mx >= minX - 4 && mx <= maxX + 4 && my >= Math.min(ay, popupY) - 4
+            && my <= Math.max(ay + buttonHeight, popupY + popupHeight) + 4) return true;
+        return false;
     }
 
     @Override
@@ -227,7 +231,14 @@ public final class PunishScreenMenu extends Screen {
             String key = banTab ? "" : submenuKey(i);
             int arrowWidth = key.isEmpty() ? 0 : 20;
             int textWidth = columnWidth - arrowWidth;
-            if (!key.isEmpty()) {
+            if (!key.isEmpty() && col == 0) {
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x, y, textWidth, buttonHeight, false, b -> punish(punishment));
+                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, b -> {
+                    openSubmenu = openSubmenu.equals(key) ? "" : key;
+                    init();
+                });
+            } else if (!key.isEmpty()) {
                 addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
@@ -278,7 +289,7 @@ public final class PunishScreenMenu extends Screen {
                 int relative = i - pageStart;
                 int col = relative % 2, row = relative / 2;
                 int x = colX(col), y = rowY(row);
-                int arrowX = x;
+                int arrowX = col == 0 ? x + columnWidth - 20 : x;
                 if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
                     hovered = key;
                     break;
