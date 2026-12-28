@@ -286,6 +286,9 @@ public final class PunishScreenMenu extends Screen {
         renderBackground(context, mouseX, mouseY, delta);
         context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8202020);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
+        if (!openSubmenu.isEmpty() && !banTab) {
+            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF171717);
+        }
         super.render(context, mouseX, mouseY, delta);
 
         // Gold outline for hover; selected tab gets a persistent gold outline.
@@ -299,9 +302,6 @@ public final class PunishScreenMenu extends Screen {
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
                 context.fill(outline.x() + outline.width() - 1, outline.y(), outline.x() + outline.width(), outline.y() + outline.height(), color);
             }
-        }
-        if (!openSubmenu.isEmpty() && !banTab) {
-            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF171717);
         }
     }
 }
