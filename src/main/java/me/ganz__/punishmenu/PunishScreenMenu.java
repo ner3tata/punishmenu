@@ -37,9 +37,9 @@ public final class PunishScreenMenu extends Screen {
         p("5.19. Оскорбление проекта OreMine", "300d", "5.19. Оскорбление проекта OreMine"),
         p("5.20. Политическая агитация", "7d", "5.20. Политическая агитация"),
         p("5.21. Выпрашивание снятия или выдачи наказаний у администрации", "1h", "5.21. Выпрашивание снятия или выдачи наказаний у администрации"),
-        p("5.22. Затрагивание религии, расы", "12h", "5.22. Затрагивание религии, расы"),
+        p("5.22. Затрагивание расы", "12h", "5.22. Затрагивание расы"),
         p("5.23. Использование звуковых программ в голосовом чате", "1h", "5.23. Использование звуковых программ в голосовом чате"),
-        p("5.24. Признание в наличии читов (в любом виде чата)", "6h", "5.24. Признание в наличии читов (в любом виде чата)")
+        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов")
     );
 
     private static final List<Punishment> BANS = List.of(
@@ -105,14 +105,32 @@ public final class PunishScreenMenu extends Screen {
         return panelLeft + 10 + col * (columnWidth + 8);
     }
 
+    private static final class StaticTextButton extends ButtonWidget {
+        private StaticTextButton(int x, int y, int width, int height, Text message, PressAction action) {
+            super(x, y, width, height, message, action, DEFAULT_NARRATION_SUPPLIER);
+        }
+
+        @Override
+        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+            super.renderWidget(context, mouseX, mouseY, delta);
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            context.fill(x + 2, y + 2, x + w - 2, y + h - 2, isHovered() ? 0xFF858585 : 0xFF777777);
+            context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
+            context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
+                getMessage(), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+            context.disableScissor();
+        }
+    }
+
     private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected, ButtonWidget.PressAction action) {
-        addDrawableChild(ButtonWidget.builder(label, action).dimensions(x, y, w, h).build());
+        addDrawableChild(new StaticTextButton(x, y, w, h, label, action));
         outlines.add(new Outline(x, y, w, h, selected));
     }
 
     private String submenuKey(int index) {
         return switch (index) {
             case 0 -> "flood";
+            case 7 -> "inappropriate";
             case 13 -> "family";
             case 21 -> "religion";
             default -> "";
@@ -122,17 +140,17 @@ public final class PunishScreenMenu extends Screen {
     private List<Punishment> submenuChoices(String key) {
         return switch (key) {
             case "flood" -> List.of(
-                p("5.1. Флуд", "1h", "5.1. Флуд"),
-                p("5.3. Участник группового флуда", "1h", "5.3. Организация массового флуда")
+                p("Участник группового флуда", "1h", "Участник группового флуда")
+            );
+            case "inappropriate" -> List.of(
+                p("5.8. Неадекватное поведение", "10h", "5.8. Неадекватное поведение")
             );
             case "family" -> List.of(
-                p("5.14. Оскорбление родных", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
-                p("5.14. Некорректные упоминания", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
-                p("5.14. Само оскорбление", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление")
+                p("Некк. упом родни", "20d", "Некк. упом родни"),
+                p("Само оскорбление родни", "20d", "Само оскорбление родни")
             );
             case "religion" -> List.of(
-                p("5.22. Религия", "12h", "5.22. Затрагивание религии, расы"),
-                p("5.22. Расизм", "12h", "5.22. Затрагивание религии, расы")
+                p("Затрагивание религии", "12h", "Затрагивание религии")
             );
             default -> List.of();
         };
@@ -141,6 +159,7 @@ public final class PunishScreenMenu extends Screen {
     private int submenuIndex(String key) {
         int absolute = switch (key) {
             case "flood" -> 0;
+            case "inappropriate" -> 7;
             case "family" -> 13;
             case "religion" -> 21;
             default -> -1;
@@ -166,7 +185,7 @@ public final class PunishScreenMenu extends Screen {
         int idx = submenuIndex(openSubmenu);
         int row = idx / 2, col = idx % 2;
         int ax = colX(col), ay = rowY(row);
-        int arrowX = col == 0 ? ax + columnWidth - 20 : ax;
+        int arrowX = ax;
         if (mx >= arrowX - 2 && mx <= arrowX + 22 && my >= ay - 2 && my <= ay + buttonHeight + 2) return true;
         return mx >= popupX - 3 && mx <= popupX + popupWidth + 3 && my >= popupY - 3 && my <= popupY + popupHeight + 3;
     }
@@ -207,16 +226,8 @@ public final class PunishScreenMenu extends Screen {
             int x = colX(col), y = rowY(row);
             String key = banTab ? "" : submenuKey(i);
             int arrowWidth = key.isEmpty() ? 0 : 20;
-            int textX = col == 0 ? x : x + arrowWidth;
             int textWidth = columnWidth - arrowWidth;
-            if (!key.isEmpty() && col == 0) {
-                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, textWidth, buttonHeight, false, b -> punish(punishment));
-                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, b -> {
-                    openSubmenu = openSubmenu.equals(key) ? "" : key;
-                    init();
-                });
-            } else if (!key.isEmpty()) {
+            if (!key.isEmpty()) {
                 addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
@@ -267,7 +278,7 @@ public final class PunishScreenMenu extends Screen {
                 int relative = i - pageStart;
                 int col = relative % 2, row = relative / 2;
                 int x = colX(col), y = rowY(row);
-                int arrowX = col == 0 ? x + columnWidth - 20 : x;
+                int arrowX = x;
                 if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
                     hovered = key;
                     break;
