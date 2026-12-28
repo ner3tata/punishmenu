@@ -95,7 +95,7 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int pageSize() {
-        return historyTab ? 7 : PAGE_SIZE;
+        return historyTab ? 6 : PAGE_SIZE;
     }
 
     private int pageCount() {
@@ -373,8 +373,8 @@ public final class PunishScreenMenu extends Screen {
             width / 2, panelTop + panelHeight - 8, 0xFF9CCBE5);
         if (historyTab) {
             List<MuteHistory.Entry> history = MuteHistory.entries();
-            int start = page * 7;
-            int end = Math.min(start + 7, history.size());
+            int start = page * 6;
+            int end = Math.min(start + 6, history.size());
             if (history.isEmpty()) {
                 context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
                     width / 2, panelTop + 105, 0xFFBBBBBB);
