@@ -1,4 +1,5 @@
 name: Build PunishMenu
+run-name: Build PunishMenu · ${{ github.ref_name }}
 on:
   push:
     branches: [ main ]
