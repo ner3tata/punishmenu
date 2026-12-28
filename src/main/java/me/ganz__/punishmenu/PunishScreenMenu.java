@@ -10,6 +10,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 public final class PunishScreenMenu extends Screen {
+    private static final int PAGE_SIZE = 12;
     private static Punishment p(String label, String duration, String reason) {
         return new Punishment(label, duration, reason);
     }
@@ -76,6 +77,7 @@ public final class PunishScreenMenu extends Screen {
     private record Outline(int x, int y, int width, int height, boolean selected) {}
     private final String target;
     private boolean banTab;
+    private int page = 0;
     private String openSubmenu = "";
     private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
     private final List<Outline> outlines = new ArrayList<>();
@@ -91,7 +93,8 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int rows() {
-        return (currentList().size() + 1) / 2;
+        int start = page * PAGE_SIZE;
+        return (Math.min(PAGE_SIZE, currentList().size() - start) + 1) / 2;
     }
 
     private int rowY(int row) {
@@ -136,12 +139,13 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int submenuIndex(String key) {
-        return switch (key) {
+        int absolute = switch (key) {
             case "flood" -> 0;
             case "family" -> 13;
             case "religion" -> 21;
             default -> -1;
         };
+        return absolute < 0 ? -1 : absolute - page * PAGE_SIZE;
     }
 
     private int popupTargetX(int index, int popupW) {
@@ -177,8 +181,8 @@ public final class PunishScreenMenu extends Screen {
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
         columnWidth = (panelWidth - 28) / 2;
-        int rowCount = (list.size() + 1) / 2;
-        rowPitch = Math.max(18, Math.min(25, (panelHeight - 100) / rowCount));
+        int rowCount = rows();
+        rowPitch = Math.max(18, Math.min(25, (panelHeight - 112) / Math.max(1, rowCount)));
         buttonHeight = Math.max(16, Math.min(20, rowPitch - 2));
 
         Text muteText = Text.literal(banTab ? "МУТЫ" : "✓ МУТЫ")
@@ -194,9 +198,12 @@ public final class PunishScreenMenu extends Screen {
             banTab = true; openSubmenu = ""; init();
         });
 
-        for (int i = 0; i < list.size(); i++) {
+        int pageStart = page * PAGE_SIZE;
+        int pageEnd = Math.min(pageStart + PAGE_SIZE, list.size());
+        for (int i = pageStart; i < pageEnd; i++) {
             Punishment punishment = list.get(i);
-            int col = i % 2, row = i / 2;
+            int relative = i - pageStart;
+            int col = relative % 2, row = relative / 2;
             int x = colX(col), y = rowY(row);
             String key = banTab ? "" : submenuKey(i);
             int arrowWidth = key.isEmpty() ? 0 : 20;
@@ -236,8 +243,15 @@ public final class PunishScreenMenu extends Screen {
             }
         }
 
+        int footerY = panelTop + panelHeight - 31;
+        addMenuButton(Text.literal("‹"), panelLeft + 10, footerY, 48, 21, false, b -> {
+            if (page > 0) { page--; openSubmenu = ""; init(); }
+        });
         addMenuButton(Text.literal("ЗАКРЫТЬ"), panelLeft + (panelWidth - 120) / 2,
-            panelTop + panelHeight - 31, 120, 21, false, b -> close());
+            footerY, 120, 21, false, b -> close());
+        addMenuButton(Text.literal("›"), panelLeft + panelWidth - 58, footerY, 48, 21, false, b -> {
+            if ((page + 1) * PAGE_SIZE < list.size()) { page++; openSubmenu = ""; init(); }
+        });
     }
 
     @Override
@@ -245,10 +259,13 @@ public final class PunishScreenMenu extends Screen {
         if (!banTab) {
             String hovered = "";
             List<Punishment> list = currentList();
-            for (int i = 0; i < list.size(); i++) {
+            int pageStart = page * PAGE_SIZE;
+            int pageEnd = Math.min(pageStart + PAGE_SIZE, list.size());
+            for (int i = pageStart; i < pageEnd; i++) {
                 String key = submenuKey(i);
                 if (key.isEmpty()) continue;
-                int col = i % 2, row = i / 2;
+                int relative = i - pageStart;
+                int col = relative % 2, row = relative / 2;
                 int x = colX(col), y = rowY(row);
                 int arrowX = col == 0 ? x + columnWidth - 20 : x;
                 if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
@@ -286,6 +303,8 @@ public final class PunishScreenMenu extends Screen {
         renderBackground(context, mouseX, mouseY, delta);
         context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8202020);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, (banTab ? "Баны" : "Муты") + " · страница " + (page + 1),
+            width / 2, panelTop + panelHeight - 8, 0xAAAAAA);
         if (!openSubmenu.isEmpty() && !banTab) {
             context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF171717);
         }
