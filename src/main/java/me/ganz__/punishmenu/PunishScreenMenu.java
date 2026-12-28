@@ -58,9 +58,9 @@ public final class PunishScreenMenu extends Screen {
         p("6.13. Некорректное сообщение в /bc", "12h", "6.13. Некорректное сообщение в /bc"),
         p("6.14. Сторонние ссылки", "3d", "6.14. Сторонние ссылки"),
         p("6.15. Некорректный текст на табличках/предметах/аукционе", "15d", "6.15. Некорректный текст на табличках/предметах/аукционе"),
-        p("6.16. Докс / сват / деанон", "永久", "6.16. Докс / сват / деанон"),
-        p("6.17. Торговля игровыми ресурсами, передача аккаунтов / продажа", "永久", "6.17. Торговля игровыми ресурсами, передача аккаунтов / продажа"),
-        p("6.18. Взлом / попытка взлома чужих аккаунтов", "永久", "6.18. Взлом / попытка взлома чужих аккаунтов"),
+        p("6.16. Докс / сват / деанон", "Навсегда", "6.16. Докс / сват / деанон"),
+        p("6.17. Торговля игровыми ресурсами, передача аккаунтов / продажа", "Навсегда", "6.17. Торговля игровыми ресурсами, передача аккаунтов / продажа"),
+        p("6.18. Взлом / попытка взлома чужих аккаунтов", "Навсегда", "6.18. Взлом / попытка взлома чужих аккаунтов"),
         p("6.19. Использование читов и запрещённого программного обеспечения", "30d", "6.19. Использование читов и запрещённого программного обеспечения"),
         p("6.20. Некорректные названия кланов", "7d", "6.20. Некорректные названия кланов"),
         p("6.21. Некорректное название никнейма и фейк ника", "2d", "6.21. Некорректное название никнейма и фейк ника"),
@@ -117,8 +117,15 @@ public final class PunishScreenMenu extends Screen {
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
                 isHovered() ? 0xFF858585 : 0xFF777777);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
-            context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
-                getMessage(), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+            Text message = getMessage();
+            String label = message.getString();
+            if (label.equals("‹") || label.equals("›")) {
+                context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
+                    message, x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+            } else {
+                context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,
+                    message, x + 7, y + (h - 8) / 2, 0xFFFFFF);
+            }
             context.disableScissor();
         }
     }
@@ -172,8 +179,8 @@ public final class PunishScreenMenu extends Screen {
         int col = index % 2;
         int anchorX = colX(col);
         // Left-column entries open to the right; right-column entries open to the left.
-        return col == 0 ? Math.min(anchorX + columnWidth + 6, width - popupW - 6)
-                        : Math.max(anchorX - popupW - 6, 6);
+        int desiredX = col == 0 ? anchorX - popupW - 6 : anchorX + columnWidth + 6;
+        return Math.max(6, Math.min(desiredX, width - popupW - 6));
     }
 
     private int popupTargetY(int index, int popupH) {
@@ -186,7 +193,7 @@ public final class PunishScreenMenu extends Screen {
         int idx = submenuIndex(openSubmenu);
         int row = idx / 2, col = idx % 2;
         int ax = colX(col), ay = rowY(row);
-        int arrowX = col == 0 ? ax + columnWidth - 20 : ax;
+        int arrowX = col == 0 ? ax : ax + columnWidth - 20;
         int minX = Math.min(arrowX, popupX);
         int maxX = Math.max(arrowX + 20, popupX + popupWidth);
         if (mx >= minX - 4 && mx <= maxX + 4 && my >= Math.min(ay, popupY) - 4
@@ -232,19 +239,19 @@ public final class PunishScreenMenu extends Screen {
             int arrowWidth = key.isEmpty() ? 0 : 20;
             int textWidth = columnWidth - arrowWidth;
             if (!key.isEmpty() && col == 0) {
-                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, textWidth, buttonHeight, false, b -> punish(punishment));
-                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, b -> {
-                    openSubmenu = openSubmenu.equals(key) ? "" : key;
-                    init();
-                });
-            } else if (!key.isEmpty()) {
                 addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x + arrowWidth, y, textWidth, buttonHeight, false, b -> punish(punishment));
+            } else if (!key.isEmpty()) {
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x, y, textWidth, buttonHeight, false, b -> punish(punishment));
+                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, b -> {
+                    openSubmenu = openSubmenu.equals(key) ? "" : key;
+                    init();
+                });
             } else {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x, y, columnWidth, buttonHeight, false, b -> punish(punishment));
@@ -289,7 +296,7 @@ public final class PunishScreenMenu extends Screen {
                 int relative = i - pageStart;
                 int col = relative % 2, row = relative / 2;
                 int x = colX(col), y = rowY(row);
-                int arrowX = col == 0 ? x + columnWidth - 20 : x;
+                int arrowX = col == 0 ? x : x + columnWidth - 20;
                 if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
                     hovered = key;
                     break;
@@ -310,7 +317,7 @@ public final class PunishScreenMenu extends Screen {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.getNetworkHandler() == null) return;
         String command;
-        if (banTab && punishment.duration().equals("永久")) {
+        if (banTab && punishment.duration().equals("Навсегда")) {
             command = "ban " + target + " " + punishment.reason();
         } else {
             String root = banTab ? "tempban" : "tempmute";
