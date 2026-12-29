@@ -417,20 +417,30 @@ public final class PunishScreenMenu extends Screen {
                 context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
                     width / 2, panelTop + 105, 0xFFBBBBBB);
             } else {
+                java.time.LocalDate previousDay = null;
+                int y = panelTop + 62;
                 for (int i = start; i < end; i++) {
                     MuteHistory.Entry entry = history.get(i);
-                    int row = i - start;
-                    int y = panelTop + 63 + row * 34;
-                    int left = panelLeft + 10;
-                    int right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 30, 0xFF071421);
-                    context.fill(left + 2, y + 2, right - 2, y + 28, 0xFF24465F);
-                    String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
+                    java.time.LocalDate day = java.time.Instant.ofEpochMilli(entry.timestamp())
+                        .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                    if (!day.equals(previousDay)) {
+                        String dayLabel = day.equals(java.time.LocalDate.now()) ? "Сегодня"
+                            : day.equals(java.time.LocalDate.now().minusDays(1)) ? "Вчера"
+                            : day.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+                        context.drawTextWithShadow(textRenderer, dayLabel, panelLeft + 12, y, 0xFFFFD45A);
+                        y += 12;
+                        previousDay = day;
+                    }
+                    int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+                    context.fill(left, y, right, y + 28, 0xFF071421);
+                    context.fill(left + 2, y + 2, right - 2, y + 26, 0xFF24465F);
+                    String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date().substring(11);
                     String second = "Причина: " + entry.reason();
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
-                        left + 9, y + 5, 0xFF65C8F2);
+                        left + 9, y + 4, 0xFF65C8F2);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
-                        left + 9, y + 17, 0xFFFFFFFF);
+                        left + 9, y + 16, 0xFFFFFFFF);
+                    y += 30;
                 }
             }
         }
