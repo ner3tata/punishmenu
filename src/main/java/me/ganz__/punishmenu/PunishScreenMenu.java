@@ -160,12 +160,14 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private String submenuKey(int index) {
-        return switch (index) {
-            case 0 -> "flood";
-            case 2 -> "massflood";
-            case 7 -> "inappropriate";
-            case 14 -> "family";
-            case 22 -> "religion";
+        List<Punishment> list = currentList();
+        if (index < 0 || index >= list.size()) return "";
+        return switch (list.get(index).label()) {
+            case "5.1. Флуд" -> "flood";
+            case "5.3. Организация массового флуда" -> "massflood";
+            case "5.8. Неадекватное поведение" -> "inappropriate";
+            case "5.14. Оскорбления родных / некорректные упоминания / само оскорбление" -> "family";
+            case "5.22. Затрагивание расы" -> "religion";
             default -> "";
         };
     }
