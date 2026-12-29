@@ -201,7 +201,20 @@ public final class PunishScreenMenu extends Screen {
             case "religion" -> 22;
             default -> -1;
         };
-        return absolute < 0 ? -1 : absolute - page * PAGE_SIZE;
+        if (absolute < 0) return -1;
+        String wanted = switch (key) {
+            case "flood" -> "5.1. Флуд";
+            case "massflood" -> "5.3. Организация массового флуда";
+            case "inappropriate" -> "5.8. Неадекватное поведение";
+            case "family" -> "5.14. Оскорбления родных / некорректные упоминания / само оскорбление";
+            case "religion" -> "5.22. Затрагивание расы";
+            default -> "";
+        };
+        List<Punishment> list = currentList();
+        for (int i = page * PAGE_SIZE; i < Math.min((page + 1) * PAGE_SIZE, list.size()); i++) {
+            if (list.get(i).label().equals(wanted)) return i - page * PAGE_SIZE;
+        }
+        return -1;
     }
 
     private int popupTargetX(int index, int popupW) {
