@@ -156,22 +156,25 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private static final class StaticTextButton extends ButtonWidget {
-        private StaticTextButton(int x, int y, int width, int height, Text message, PressAction action) {
+        private final boolean danger;
+
+        private StaticTextButton(int x, int y, int width, int height, Text message, boolean danger, PressAction action) {
             super(x, y, width, height, message, action, DEFAULT_NARRATION_SUPPLIER);
+            this.danger = danger;
         }
 
         @Override
         protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             context.fill(x, y, x + w, y + h, 0xFF17191A);
-            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF76502D);
+            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, danger ? 0xFF792D27 : 0xFF76502D);
             int shade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF514333 : 0xFF493A2B;
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
-                isHovered() ? 0xFFB77A3E : shade);
-            context.fill(x + 3, y + 3, x + w - 3, y + 4, 0xFFCAA36A);
-            context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, 0xFF30271F);
-            context.fill(x + 4, y + 5, x + 6, y + 7, 0xFFD0A66B);
-            context.fill(x + w - 6, y + 5, x + w - 4, y + 7, 0xFF8A6944);
+                danger ? (isHovered() ? 0xFFB9473B : 0xFF85342C) : (isHovered() ? 0xFFB77A3E : shade));
+            context.fill(x + 3, y + 3, x + w - 3, y + 4, danger ? 0xFFE18A70 : 0xFFCAA36A);
+            context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, danger ? 0xFF4A211D : 0xFF30271F);
+            context.fill(x + 4, y + 5, x + 6, y + 7, danger ? 0xFFFFB29A : 0xFFD0A66B);
+            context.fill(x + w - 6, y + 5, x + w - 4, y + 7, danger ? 0xFFC85A4D : 0xFF8A6944);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
             Text message = getMessage();
             String label = message.getString();
@@ -192,8 +195,13 @@ public final class PunishScreenMenu extends Screen {
 
     private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected,
                                boolean favorite, ButtonWidget.PressAction action) {
-        addDrawableChild(new StaticTextButton(x, y, w, h, label, action));
+        addDrawableChild(new StaticTextButton(x, y, w, h, label, false, action));
         outlines.add(new Outline(x, y, w, h, selected, favorite));
+    }
+
+    private void addDangerButton(Text label, int x, int y, int w, int h, ButtonWidget.PressAction action) {
+        addDrawableChild(new StaticTextButton(x, y, w, h, label, true, action));
+        outlines.add(new Outline(x, y, w, h, false, false));
     }
 
     private String submenuKey(int index) {
@@ -368,7 +376,7 @@ public final class PunishScreenMenu extends Screen {
             }
         }
 
-        int footerY = panelTop + panelHeight - 31;
+        int footerY = panelTop + panelHeight - 39;
         if (!historyTab && !banTab && !otherTab) {
             boolean notifications = MuteNoticeSettings.isEnabled();
             addMenuButton(Text.literal("УВЕДОМЛЕНИЯ: " + (notifications ? "ВКЛ" : "ВЫКЛ")),
@@ -414,6 +422,13 @@ public final class PunishScreenMenu extends Screen {
                 confirmClear = false;
                 openSubmenu = "";
                 init();
+            });
+        addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
+            panelLeft + panelWidth - 98, footerY - 50, 88, 19, b -> {
+                MinecraftClient client = MinecraftClient.getInstance();
+                if (client.getNetworkHandler() != null) {
+                    client.getNetworkHandler().sendChatCommand("unmute " + target);
+                }
             });
     }
 
@@ -500,7 +515,10 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelTop + panelHeight - 2, 0xFF39332B);
         context.fill(panelLeft + 4, panelTop + 4, panelLeft + panelWidth - 4, panelTop + 6, 0xFFB9854D);
         context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF5C4029);
+        context.fill(panelLeft + 4, panelTop + 12, panelLeft + panelWidth - 4, panelTop + 13, 0xFF51483B);
+        context.fill(panelLeft + panelWidth / 2 - 42, panelTop + 15, panelLeft + panelWidth / 2 + 42, panelTop + 16, 0xFF987044);
         context.fill(panelLeft + 4, panelTop + 68, panelLeft + panelWidth - 4, panelTop + 70, 0xFF987044);
+        context.fill(panelLeft + 10, panelTop + 72, panelLeft + panelWidth - 10, panelTop + 73, 0xFF51483B);
         context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF5C4029);
         context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFF987044);
         context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFF987044);
@@ -517,7 +535,7 @@ public final class PunishScreenMenu extends Screen {
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
         String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПРОЧЕЕ · " + target : (banTab ? "БАНЫ" : "МУТЫ"));
         context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName + "   /   СТРАНИЦА " + (page + 1),
-            width / 2, panelTop + panelHeight - 9, 0xFFD5B17C);
+            width / 2, panelTop + panelHeight - 14, 0xFFD5B17C);
         if (otherTab) {
             if (otherStats) {
                 List<PunishmentHistory.RuleStat> stats = playerRuleStats();
