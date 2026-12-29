@@ -350,7 +350,7 @@ public final class PunishScreenMenu extends Screen {
             int relative = i - pageStart;
             int col = relative % 2, row = relative / 2;
             int x = colX(col), y = rowY(row);
-            String key = banTab ? "" : submenuKey(i);
+            String key = submenuKey(i);
             int arrowWidth = key.isEmpty() ? 0 : 20;
             int starWidth = 18;
             int textWidth = columnWidth - arrowWidth - starWidth;
