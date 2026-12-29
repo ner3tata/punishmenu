@@ -119,14 +119,14 @@ public final class PunishScreenMenu extends Screen {
 
     private int pageStart() {
         if (historyTab) return page * 6;
-        if (otherTab) return page * (otherStats ? 8 : 6);
+        if (otherTab) return page * 6;
         if (!banTab && page > 0) return 12 + (page - 1) * 13;
         return page * PAGE_SIZE;
     }
 
     private int pageSize() {
         if (historyTab) return 6;
-        if (otherTab) return otherStats ? 8 : 6;
+        if (otherTab) return 6;
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
@@ -305,17 +305,17 @@ public final class PunishScreenMenu extends Screen {
             .formatted(!banTab && !historyTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
         Text banText = Text.literal(banTab && !otherTab ? "✓ БАНЫ" : "БАНЫ")
             .formatted(banTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
-        addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab, b -> {
+        addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab && !otherTab, b -> {
             banTab = false; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
         });
-        addMenuButton(banText, tabX0 + tabW + tabGap, tabY, tabW, 22, banTab, b -> {
+        addMenuButton(banText, tabX0 + tabW + tabGap, tabY, tabW, 22, banTab && !otherTab, b -> {
             banTab = true; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
         });
 
         if (otherTab) {
             int subY = panelTop + 76;
             int subW = (panelWidth - 30) / 2;
-            addMenuButton(Text.literal(otherStats ? "ИСТОРИЯ НАКАЗАНИЙ" : "ИСТОРИЯ НАКАЗАНИЙ"),
+            addMenuButton(Text.literal("ИСТОРИЯ НАКАЗАНИЙ"),
                 panelLeft + 10, subY, subW, 20, !otherStats, b -> { otherStats = false; page = 0; init(); });
             addMenuButton(Text.literal("НАРУШЕННЫЕ ПРАВИЛА"),
                 panelLeft + 20 + subW, subY, subW, 20, otherStats, b -> { otherStats = true; page = 0; init(); });
