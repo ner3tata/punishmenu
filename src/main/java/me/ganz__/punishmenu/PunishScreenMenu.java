@@ -137,9 +137,12 @@ public final class PunishScreenMenu extends Screen {
         @Override
         protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            context.fill(x, y, x + w, y + h, 0xFF071421);
+            context.fill(x, y, x + w, y + h, 0xFF17191A);
+            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF76502D);
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
-                isHovered() ? 0xFF347EAA : 0xFF24465F);
+                isHovered() ? 0xFFB77A3E : 0xFF493A2B);
+            context.fill(x + 3, y + 3, x + w - 3, y + 4, 0xFFCAA36A);
+            context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, 0xFF30271F);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
             Text message = getMessage();
             String label = message.getString();
@@ -269,9 +272,9 @@ public final class PunishScreenMenu extends Screen {
         int tabW = (panelWidth - 20 - tabGap) / 2;
         int tabX0 = panelLeft + 10;
         Text muteText = Text.literal(!banTab && !historyTab ? "✓ МУТЫ" : "МУТЫ")
-            .formatted(!banTab && !historyTab ? Formatting.AQUA : Formatting.GRAY, Formatting.BOLD);
+            .formatted(!banTab && !historyTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
         Text banText = Text.literal(banTab ? "✓ БАНЫ" : "БАНЫ")
-            .formatted(banTab ? Formatting.AQUA : Formatting.GRAY, Formatting.BOLD);
+            .formatted(banTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
         addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab, b -> {
             banTab = false; historyTab = false; page = 0; openSubmenu = ""; init();
         });
@@ -406,17 +409,27 @@ public final class PunishScreenMenu extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE8101D32);
-        // OreMine-inspired deep navy panel, blue frame and cyan dividers.
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 2, 0xFF42A5D5);
-        context.fill(panelLeft, panelTop + 57, panelLeft + panelWidth, panelTop + 58, 0xFF28577A);
-        context.fill(panelLeft, panelTop + panelHeight - 34, panelLeft + panelWidth, panelTop + panelHeight - 33, 0xFF28577A);
-        context.fill(panelLeft, panelTop, panelLeft + 2, panelTop + panelHeight, 0xFF28577A);
-        context.fill(panelLeft + panelWidth - 2, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF28577A);
-        context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 9, 0xFFFFFF);
-        String sectionName = historyTab ? "История мутов" : (banTab ? "Баны" : "Муты");
-        context.drawCenteredTextWithShadow(textRenderer, sectionName + " · страница " + (page + 1),
-            width / 2, panelTop + panelHeight - 8, 0xFF9CCBE5);
+        // Industrial Create-inspired control console: dark steel, copper and aged brass.
+        context.fill(panelLeft - 3, panelTop - 3, panelLeft + panelWidth + 3, panelTop + panelHeight + 3, 0xFF111314);
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF292725);
+        context.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelTop + panelHeight - 2, 0xFF39332B);
+        context.fill(panelLeft + 4, panelTop + 4, panelLeft + panelWidth - 4, panelTop + 6, 0xFFB9854D);
+        context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF5C4029);
+        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF987044);
+        context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFF987044);
+        context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFF987044);
+        context.fill(panelLeft + panelWidth - 4, panelTop + 4, panelLeft + panelWidth - 2, panelTop + panelHeight - 4, 0xFF987044);
+        // Corner rivets and small industrial markings.
+        int rivet = 0xFFD0A66B;
+        context.fill(panelLeft + 8, panelTop + 10, panelLeft + 12, panelTop + 14, rivet);
+        context.fill(panelLeft + panelWidth - 12, panelTop + 10, panelLeft + panelWidth - 8, panelTop + 14, rivet);
+        context.fill(panelLeft + 8, panelTop + panelHeight - 14, panelLeft + 12, panelTop + panelHeight - 10, rivet);
+        context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
+        context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
+        context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 40, 0xFFF0E4D0);
+        String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (banTab ? "БАНЫ" : "МУТЫ");
+        context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName + "   /   СТРАНИЦА " + (page + 1),
+            width / 2, panelTop + panelHeight - 9, 0xFFD5B17C);
         if (historyTab) {
             List<MuteHistory.Entry> history = MuteHistory.entries();
             int start = page * 6;
@@ -435,7 +448,7 @@ public final class PunishScreenMenu extends Screen {
                         String dayLabel = day.equals(java.time.LocalDate.now()) ? "Сегодня"
                             : day.equals(java.time.LocalDate.now().minusDays(1)) ? "Вчера"
                             : day.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
-                        context.drawTextWithShadow(textRenderer, dayLabel, panelLeft + 12, y, 0xFFFFD45A);
+                        context.drawTextWithShadow(textRenderer, dayLabel, panelLeft + 12, y, 0xFFE4B56E);
                         y += 12;
                         previousDay = day;
                     }
@@ -445,7 +458,7 @@ public final class PunishScreenMenu extends Screen {
                     String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date().substring(11);
                     String second = "Причина: " + entry.reason();
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
-                        left + 9, y + 4, 0xFF65C8F2);
+                        left + 9, y + 4, 0xFFE0B879);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
                         left + 9, y + 16, 0xFFFFFFFF);
                     y += 30;
@@ -453,7 +466,9 @@ public final class PunishScreenMenu extends Screen {
             }
         }
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
-            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF171717);
+            context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF17191A);
+            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF76502D);
+            context.fill(popupX + 2, popupY + 2, popupX + popupWidth - 2, popupY + popupHeight - 2, 0xFF302A23);
         }
         super.render(context, mouseX, mouseY, delta);
 
@@ -462,7 +477,7 @@ public final class PunishScreenMenu extends Screen {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
-                int color = hovered || outline.selected() ? 0xFF45B8FF : 0xFFFFD54A;
+                int color = hovered || outline.selected() ? 0xFFE5B66F : 0xFFFFD54A;
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
