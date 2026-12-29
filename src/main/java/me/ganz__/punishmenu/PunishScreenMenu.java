@@ -39,7 +39,8 @@ public final class PunishScreenMenu extends Screen {
         p("5.21. Выпрашивание снятия или выдачи наказаний у администрации", "1h", "5.21. Выпрашивание снятия или выдачи наказаний у администрации"),
         p("5.22. Затрагивание расы", "12h", "5.22. Затрагивание расы"),
         p("5.23. Использование звуковых программ в голосовом чате", "1h", "5.23. Использование звуковых программ в голосовом чате"),
-        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов")
+        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов"),
+        p("Шум в войсе", "10m", "Шум в войсе")
     );
 
     private static final List<Punishment> BANS = List.of(
@@ -78,6 +79,7 @@ public final class PunishScreenMenu extends Screen {
     private final String target;
     private boolean banTab;
     private boolean historyTab;
+    private boolean confirmClear;
     private int page = 0;
     private String openSubmenu = "";
     private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
@@ -90,7 +92,19 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private List<Punishment> currentList() {
-        return banTab ? BANS : MUTES;
+        List<Punishment> ordered = new ArrayList<>(banTab ? BANS : MUTES);
+        ordered.sort((a, b) -> Boolean.compare(FavoriteStore.isFavorite(favoriteKey(b)), FavoriteStore.isFavorite(favoriteKey(a))));
+        return ordered;
+    }
+
+    private String favoriteKey(Punishment punishment) {
+        return (banTab ? "ban:" : "mute:") + punishment.label();
+    }
+
+    private void toggleFavorite(Punishment punishment) {
+        FavoriteStore.toggle(favoriteKey(punishment));
+        openSubmenu = "";
+        init();
     }
 
     private int pageSize() {
@@ -254,7 +268,8 @@ public final class PunishScreenMenu extends Screen {
             int x = colX(col), y = rowY(row);
             String key = banTab ? "" : submenuKey(i);
             int arrowWidth = key.isEmpty() ? 0 : 20;
-            int textWidth = columnWidth - arrowWidth;
+            int starWidth = 18;
+            int textWidth = columnWidth - arrowWidth - starWidth;
             if (!key.isEmpty() && col == 0) {
                 addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
