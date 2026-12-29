@@ -41,6 +41,14 @@ public final class MuteHistory {
         save();
     }
 
+    /** Removes the exact local history entry after an unmute command is sent. */
+    public static synchronized void remove(Entry entry) {
+        if (entry == null) return;
+        load();
+        ENTRIES.remove(entry);
+        save();
+    }
+
     public static synchronized void add(String player, String duration, String reason) {
         load();
         ENTRIES.add(0, new Entry(player, duration, reason, System.currentTimeMillis()));
