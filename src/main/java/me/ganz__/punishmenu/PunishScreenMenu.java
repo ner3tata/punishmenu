@@ -79,6 +79,8 @@ public final class PunishScreenMenu extends Screen {
     private final String target;
     private boolean banTab;
     private boolean historyTab;
+    private boolean otherTab;
+    private boolean otherStats;
     private boolean confirmClear;
     private int page = 0;
     private String openSubmenu = "";
@@ -107,27 +109,42 @@ public final class PunishScreenMenu extends Screen {
         init();
     }
 
+    private List<PunishmentHistory.Entry> playerHistory() {
+        return PunishmentHistory.forPlayer(target);
+    }
+
+    private List<PunishmentHistory.RuleStat> playerRuleStats() {
+        return PunishmentHistory.rulesForPlayer(target);
+    }
+
     private int pageStart() {
         if (historyTab) return page * 6;
+        if (otherTab) return page * (otherStats ? 8 : 6);
         if (!banTab && page > 0) return 12 + (page - 1) * 13;
         return page * PAGE_SIZE;
     }
 
     private int pageSize() {
         if (historyTab) return 6;
+        if (otherTab) return otherStats ? 8 : 6;
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
     private int pageCount() {
-        int size = historyTab ? MuteHistory.entries().size() : currentList().size();
-        if (historyTab) return Math.max(1, (size + 5) / 6);
+        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
+        if (otherTab) {
+            int size = otherStats ? playerRuleStats().size() : playerHistory().size();
+            return Math.max(1, (size + pageSize() - 1) / pageSize());
+        }
+        int size = currentList().size();
         if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
         return Math.max(1, (size + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     private int rows() {
+        int size = otherTab ? (otherStats ? playerRuleStats().size() : playerHistory().size()) : currentList().size();
         int start = pageStart();
-        return (Math.min(pageSize(), currentList().size() - start) + 1) / 2;
+        return Math.max(1, (Math.min(pageSize(), Math.max(0, size - start)) + 1) / 2);
     }
 
     private int rowY(int row) {
@@ -284,20 +301,28 @@ public final class PunishScreenMenu extends Screen {
         int tabGap = 10;
         int tabW = (panelWidth - 20 - tabGap) / 2;
         int tabX0 = panelLeft + 10;
-        Text muteText = Text.literal(!banTab && !historyTab ? "✓ МУТЫ" : "МУТЫ")
-            .formatted(!banTab && !historyTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
-        Text banText = Text.literal(banTab ? "✓ БАНЫ" : "БАНЫ")
-            .formatted(banTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+        Text muteText = Text.literal(!banTab && !historyTab && !otherTab ? "✓ МУТЫ" : "МУТЫ")
+            .formatted(!banTab && !historyTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+        Text banText = Text.literal(banTab && !otherTab ? "✓ БАНЫ" : "БАНЫ")
+            .formatted(banTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
         addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab, b -> {
-            banTab = false; historyTab = false; page = 0; openSubmenu = ""; init();
+            banTab = false; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
         });
         addMenuButton(banText, tabX0 + tabW + tabGap, tabY, tabW, 22, banTab, b -> {
-            banTab = true; historyTab = false; page = 0; openSubmenu = ""; init();
+            banTab = true; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
         });
 
+        if (otherTab) {
+            int subY = panelTop + 76;
+            int subW = (panelWidth - 30) / 2;
+            addMenuButton(Text.literal(otherStats ? "ИСТОРИЯ НАКАЗАНИЙ" : "ИСТОРИЯ НАКАЗАНИЙ"),
+                panelLeft + 10, subY, subW, 20, !otherStats, b -> { otherStats = false; page = 0; init(); });
+            addMenuButton(Text.literal("НАРУШЕННЫЕ ПРАВИЛА"),
+                panelLeft + 20 + subW, subY, subW, 20, otherStats, b -> { otherStats = true; page = 0; init(); });
+        }
         int pageStart = pageStart();
         int pageEnd = Math.min(pageStart + pageSize(), list.size());
-        if (!historyTab) for (int i = pageStart; i < pageEnd; i++) {
+        if (!historyTab && !otherTab) for (int i = pageStart; i < pageEnd; i++) {
             Punishment punishment = list.get(i);
             int relative = i - pageStart;
             int col = relative % 2, row = relative / 2;
@@ -329,7 +354,7 @@ public final class PunishScreenMenu extends Screen {
                 x + columnWidth - starWidth, y, starWidth, buttonHeight, false, favorite, b -> toggleFavorite(punishment));
         }
 
-        if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
+        if (!openSubmenu.isEmpty() && !banTab && !historyTab && !otherTab) {
             int idx = submenuIndex(openSubmenu);
             List<Punishment> choices = submenuChoices(openSubmenu);
             popupWidth = Math.min(columnWidth, 250);
@@ -344,11 +369,22 @@ public final class PunishScreenMenu extends Screen {
         }
 
         int footerY = panelTop + panelHeight - 31;
-        if (!historyTab && !banTab) {
+        if (!historyTab && !banTab && !otherTab) {
             boolean notifications = MuteNoticeSettings.isEnabled();
             addMenuButton(Text.literal("УВЕДОМЛЕНИЯ: " + (notifications ? "ВКЛ" : "ВЫКЛ")),
-                panelLeft + 10, footerY - 25, 150, 19, notifications, b -> {
+                panelLeft + 10, footerY - 48, 150, 19, notifications, b -> {
                     MuteNoticeSettings.toggle();
+                    init();
+                });
+        }
+        if (!historyTab && !banTab) {
+            addMenuButton(Text.literal(otherTab ? "✓ ПРОЧЕЕ" : "ПРОЧЕЕ"),
+                panelLeft + 10, footerY - 25, 150, 19, otherTab, b -> {
+                    otherTab = !otherTab;
+                    historyTab = false;
+                    banTab = false;
+                    page = 0;
+                    openSubmenu = "";
                     init();
                 });
         }
@@ -372,6 +408,7 @@ public final class PunishScreenMenu extends Screen {
         addMenuButton(Text.literal(historyTab ? "НАЗАД" : "ИСТОРИЯ"),
             panelLeft + panelWidth - 98, footerY - 25, 88, 19, historyTab, b -> {
                 historyTab = !historyTab;
+                otherTab = false;
                 banTab = false;
                 page = 0;
                 confirmClear = false;
@@ -382,7 +419,7 @@ public final class PunishScreenMenu extends Screen {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
-        if (!banTab && !historyTab) {
+        if (!banTab && !historyTab && !otherTab) {
             String hovered = "";
             List<Punishment> list = currentList();
             int pageStart = pageStart();
@@ -421,6 +458,7 @@ public final class PunishScreenMenu extends Screen {
             command = root + " " + target + " " + punishment.duration() + " " + punishment.reason();
         }
         client.getNetworkHandler().sendChatCommand(command);
+        PunishmentHistory.add(target, banTab ? "БАН" : "МУТ", punishment.reason(), punishment.duration());
         if (!banTab) {
             MuteHistory.add(target, punishment.duration(), punishment.reason());
             if (MuteNoticeSettings.isEnabled()) {
@@ -439,6 +477,18 @@ public final class PunishScreenMenu extends Screen {
             }
         }
         close();
+    }
+
+    private void drawInfoRow(DrawContext context, int y, String first, String second) {
+        int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+        context.fill(left, y, right, y + 28, 0xFF17191A);
+        context.fill(left + 1, y + 1, right - 1, y + 27, 0xFF76502D);
+        context.fill(left + 3, y + 3, right - 3, y + 25, 0xFF39332B);
+        context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
+        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
+            left + 9, y + 4, 0xFFE0B879);
+        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
+            left + 9, y + 16, 0xFFFFFFFF);
     }
 
     @Override
@@ -465,9 +515,40 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
         context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
-        String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (banTab ? "БАНЫ" : "МУТЫ");
+        String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПРОЧЕЕ · " + target : (banTab ? "БАНЫ" : "МУТЫ"));
         context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName + "   /   СТРАНИЦА " + (page + 1),
             width / 2, panelTop + panelHeight - 9, 0xFFD5B17C);
+        if (otherTab) {
+            if (otherStats) {
+                List<PunishmentHistory.RuleStat> stats = playerRuleStats();
+                int start = pageStart(), end = Math.min(start + pageSize(), stats.size());
+                if (stats.isEmpty()) {
+                    context.drawCenteredTextWithShadow(textRenderer, "Нарушений пока не зафиксировано",
+                        width / 2, panelTop + 135, 0xFFBBBBBB);
+                } else {
+                    for (int i = start; i < end; i++) {
+                        PunishmentHistory.RuleStat stat = stats.get(i);
+                        int y = panelTop + 108 + (i - start) * 31;
+                        drawInfoRow(context, y, stat.type() + "  ·  " + stat.rule(),
+                            "Зафиксировано нарушений: " + stat.count());
+                    }
+                }
+            } else {
+                List<PunishmentHistory.Entry> records = playerHistory();
+                int start = pageStart(), end = Math.min(start + pageSize(), records.size());
+                if (records.isEmpty()) {
+                    context.drawCenteredTextWithShadow(textRenderer, "История наказаний игрока пуста",
+                        width / 2, panelTop + 135, 0xFFBBBBBB);
+                } else {
+                    for (int i = start; i < end; i++) {
+                        PunishmentHistory.Entry entry = records.get(i);
+                        int y = panelTop + 108 + (i - start) * 31;
+                        drawInfoRow(context, y, entry.type() + "  ·  " + entry.duration() + "  ·  " + entry.date(),
+                            "Правило: " + entry.rule());
+                    }
+                }
+            }
+        }
         if (historyTab) {
             List<MuteHistory.Entry> history = MuteHistory.entries();
             int start = page * 6;
