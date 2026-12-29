@@ -430,15 +430,11 @@ public final class PunishScreenMenu extends Screen {
                         .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, "/unmute " + target))
                         .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
                             Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
-                Text notice = Text.literal("\n╔══ OREMINE • STAFF CONTROL ══╗\n")
-                    .formatted(Formatting.GOLD, Formatting.BOLD)
-                    .append(Text.literal("  Команда мута отправлена игроку ")
-                        .formatted(Formatting.GRAY))
+                Text notice = Text.literal(" Игрок ")
+                    .formatted(Formatting.GOLD)
                     .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
-                    .append(Text.literal(".\n  ").formatted(Formatting.GRAY))
-                    .append(unmute)
-                    .append(Text.literal("\n╚════════════════════════════╝\n")
-                        .formatted(Formatting.GOLD, Formatting.BOLD));
+                    .append(Text.literal(" успешно наказан! ").formatted(Formatting.GOLD))
+                    .append(unmute);
                 client.player.sendMessage(notice, false);
             }
         }
@@ -481,7 +477,7 @@ public final class PunishScreenMenu extends Screen {
                     width / 2, panelTop + 105, 0xFFBBBBBB);
             } else {
                 java.time.LocalDate previousDay = null;
-                int y = panelTop + 62;
+                int y = panelTop + 74;
                 for (int i = start; i < end; i++) {
                     MuteHistory.Entry entry = history.get(i);
                     java.time.LocalDate day = java.time.Instant.ofEpochMilli(entry.timestamp())
