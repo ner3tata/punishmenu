@@ -52,7 +52,7 @@ public final class PunishScreenMenu extends Screen {
         p("6.5. Оскорбление родных ютуберов", "10d", "6.5. Оскорбление родных ютуберов"),
         p("6.6. Оскорбление ютуберов", "2d", "6.6. Оскорбление ютуберов"),
         p("6.7. Шуточные и рофельные высказывания в сторону ютуберов", "6h", "6.7. Шуточные и рофельные высказывания в сторону ютуберов"),
-        p("6.8. Упоминание дискорда / вконтакте / телеграма", "1d", "6.8. Упоминание дискорда / вконтакте / телеграма"),
+        p("6.8. Telegram", "1d", "упом тг"),
         p("6.9. Политическая агитация", "7d", "6.9. Политическая агитация"),
         p("6.10. Пропаганда нацизма", "2d", "6.10. Пропаганда нацизма"),
         p("6.11. Упоминание денежных операций", "1d", "6.11. Упоминание денежных операций"),
@@ -65,7 +65,7 @@ public final class PunishScreenMenu extends Screen {
         p("6.18. Взлом / попытка взлома чужих аккаунтов", "Навсегда", "6.18. Взлом / попытка взлома чужих аккаунтов"),
         p("6.19. Использование читов и запрещённого программного обеспечения", "30d", "6.19. Использование читов и запрещённого программного обеспечения"),
         p("6.20. Некорректные названия кланов", "7d", "6.20. Некорректные названия кланов"),
-        p("6.21. Некорректное название никнейма и фейк ника", "2d", "6.21. Некорректное название никнейма и фейк ника"),
+        p("6.21. Некорректный никнейм", "Навсегда", "6.21. Некорректный никнейм"),
         p("6.22. Использование запрещённых трапок, ловушек возле варпа", "6h", "6.22. Использование запрещённых трапок, ловушек возле варпа"),
         p("6.23. Помеха администрации и медийным личностям проекта", "12h", "6.23. Помеха администрации и медийным личностям проекта"),
         p("6.24. Признание в использовании читов и запрещённого программного обеспечения", "20d", "6.24. Признание в использовании читов и запрещённого программного обеспечения"),
@@ -210,6 +210,10 @@ public final class PunishScreenMenu extends Screen {
             case "5.8. Неадекватное поведение" -> "inappropriate";
             case "5.14. Оскорбления родных / некорректные упоминания / само оскорбление" -> "family";
             case "5.22. Затрагивание расы" -> "religion";
+            case "6.8. Telegram" -> "ban_social";
+            case "6.13. Некорректное сообщение в /bc" -> "ban_bc";
+            case "6.21. Некорректный никнейм" -> "ban_nickname";
+            case "6.25. Использование запрещённых модификаций" -> "ban_mods";
             default -> "";
         };
     }
@@ -232,6 +236,20 @@ public final class PunishScreenMenu extends Screen {
             case "religion" -> List.of(
                 p("Затрагивание религии", "12h", "Затрагивание религии")
             );
+            case "ban_social" -> List.of(
+                p("Discord", "1d", "упом дс"),
+                p("ВКонтакте", "1d", "упом вк")
+            );
+            case "ban_bc" -> List.of(
+                p("Бан на 5 дней", "5d", "6.13. Некорректное сообщение в /bc")
+            );
+            case "ban_nickname" -> List.of(
+                p("Некорректный фейк никнейм", "2d", "6.21. Некорректный фейк никнейм")
+            );
+            case "ban_mods" -> List.of(
+                p("Бан на 7 дней", "7d", "6.25. Использование запрещённых модификаций"),
+                p("Бан на 15 дней", "15d", "6.25. Использование запрещённых модификаций")
+            );
             default -> List.of();
         };
     }
@@ -243,6 +261,10 @@ public final class PunishScreenMenu extends Screen {
             case "inappropriate" -> 7;
             case "family" -> 14;
             case "religion" -> 22;
+            case "ban_social" -> 7;
+            case "ban_bc" -> 12;
+            case "ban_nickname" -> 20;
+            case "ban_mods" -> 24;
             default -> -1;
         };
         if (absolute < 0) return -1;
@@ -252,6 +274,10 @@ public final class PunishScreenMenu extends Screen {
             case "inappropriate" -> "5.8. Неадекватное поведение";
             case "family" -> "5.14. Оскорбления родных / некорректные упоминания / само оскорбление";
             case "religion" -> "5.22. Затрагивание расы";
+            case "ban_social" -> "6.8. Telegram";
+            case "ban_bc" -> "6.13. Некорректное сообщение в /bc";
+            case "ban_nickname" -> "6.21. Некорректный никнейм";
+            case "ban_mods" -> "6.25. Использование запрещённых модификаций";
             default -> "";
         };
         List<Punishment> list = currentList();
@@ -351,7 +377,7 @@ public final class PunishScreenMenu extends Screen {
                 x + columnWidth - starWidth, y, starWidth, buttonHeight, false, favorite, b -> toggleFavorite(punishment));
         }
 
-        if (!openSubmenu.isEmpty() && !banTab && !historyTab && !otherTab) {
+        if (!openSubmenu.isEmpty() && !historyTab && !otherTab) {
             int idx = submenuIndex(openSubmenu);
             List<Punishment> choices = submenuChoices(openSubmenu);
             popupWidth = Math.min(columnWidth, 250);
@@ -490,7 +516,7 @@ public final class PunishScreenMenu extends Screen {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
-        if (!banTab && !historyTab && !otherTab) {
+        if (!historyTab && !otherTab) {
             String hovered = "";
             List<Punishment> list = currentList();
             int pageStart = pageStart();
