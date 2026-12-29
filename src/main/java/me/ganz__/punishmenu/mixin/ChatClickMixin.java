@@ -28,7 +28,8 @@ public abstract class ChatClickMixin {
         if (index < 0 || index >= lines.size()) return;
         OrderedText text = lines.get(index).content();
         String player = punishmenu$getWordAtX(client.textRenderer, text, (int) x);
-        if (player != null) {
+        if (player != null && client.getNetworkHandler() != null
+            && client.getNetworkHandler().getPlayerListEntry(player) != null) {
             client.setScreen(new me.ganz__.punishmenu.PunishScreenMenu(player));
             cir.setReturnValue(true);
         }
@@ -41,8 +42,13 @@ public abstract class ChatClickMixin {
         for (String part : text.toString().split("\\s+")) {
             int width = renderer.getWidth(part + " ");
             if (mouseX >= currentX && mouseX <= currentX + width) {
-                String clean = part.replaceAll("[^a-zA-Z0-9_А-Яа-яЁё]", "");
-                return clean.length() >= 3 && clean.length() <= 16 ? clean : null;
+                // Minecraft usernames are always Latin ASCII: 3-16 letters, digits or underscores.
+                // Permit common punctuation around a username, but never accept Cyrillic words.
+                if (!part.matches("[.,:!?()<>\\[\\]{}\\\"']*[A-Za-z0-9_]{3,16}[.,:!?()<>\\[\\]{}\\\"']*")) {
+                    return null;
+                }
+                String clean = part.replaceAll("^[.,:!?()<>\\[\\]{}\\\"']+|[.,:!?()<>\\[\\]{}\\\"']+$", "");
+                return clean.matches("[A-Za-z0-9_]{3,16}") ? clean : null;
             }
             currentX += width;
         }
