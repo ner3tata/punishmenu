@@ -6,6 +6,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
@@ -80,6 +81,9 @@ public final class PunishScreenMenu extends Screen {
     private boolean banTab;
     private boolean historyTab;
     private boolean otherTab;
+    private String searchNick = "";
+    private int searchScroll = 0;
+    private TextFieldWidget searchField;
     private boolean confirmClear;
     private int page = 0;
     private int historyScroll = 0;
@@ -109,40 +113,33 @@ public final class PunishScreenMenu extends Screen {
         init();
     }
 
-    private List<PunishmentHistory.Entry> playerHistory() {
-        return PunishmentHistory.forPlayer(target);
-    }
-
     private List<PunishmentHistory.RuleStat> playerRuleStats() {
-        return PunishmentHistory.rulesForPlayer(target);
+        return searchNick.isBlank() ? List.of() : PunishmentHistory.rulesForPlayer(searchNick.trim());
     }
 
     private int pageStart() {
         if (historyTab) return page * 6;
-        if (otherTab) return page * 6;
+        if (otherTab) return searchScroll;
         if (!banTab && page > 0) return 12 + (page - 1) * 13;
         return page * PAGE_SIZE;
     }
 
     private int pageSize() {
         if (historyTab) return 6;
-        if (otherTab) return 6;
+        if (otherTab) return 7;
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
     private int pageCount() {
         if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
-        if (otherTab) {
-            int size = playerHistory().size();
-            return Math.max(1, (size + pageSize() - 1) / pageSize());
-        }
+        if (otherTab) return Math.max(1, (playerRuleStats().size() + 6) / 7);
         int size = currentList().size();
         if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
         return Math.max(1, (size + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     private int rows() {
-        int size = otherTab ? playerHistory().size() : currentList().size();
+        int size = otherTab ? playerRuleStats().size() : currentList().size();
         int start = pageStart();
         return Math.max(1, (Math.min(pageSize(), Math.max(0, size - start)) + 1) / 2);
     }
@@ -378,15 +375,28 @@ public final class PunishScreenMenu extends Screen {
                 });
         }
         if (!historyTab && !banTab) {
-            addMenuButton(Text.literal(otherTab ? "✓ ПРОЧЕЕ" : "ПРОЧЕЕ"),
+            addMenuButton(Text.literal(otherTab ? "✓ ПОИСК ПО НИКУ" : "ПОИСК ПО НИКУ"),
                 panelLeft + 10, footerY - 25, 150, 19, otherTab, b -> {
                     otherTab = !otherTab;
                     historyTab = false;
                     banTab = false;
                     page = 0;
+                    searchScroll = 0;
                     openSubmenu = "";
                     init();
                 });
+        }
+        if (otherTab) {
+            searchField = new TextFieldWidget(textRenderer, panelLeft + 12, panelTop + 79,
+                panelWidth - 24, 20, Text.literal("Ник игрока"));
+            searchField.setMaxLength(16);
+            searchField.setText(searchNick);
+            searchField.setPlaceholder(Text.literal("Введите ник игрока..."));
+            searchField.setChangedListener(value -> {
+                searchNick = value;
+                searchScroll = 0;
+            });
+            addDrawableChild(searchField);
         }
         if (historyTab) {
             List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
@@ -429,7 +439,11 @@ public final class PunishScreenMenu extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (historyTab) {
+        if (otherTab) {
+            int maxScroll = Math.max(0, playerRuleStats().size() - 7);
+            int next = Math.max(0, Math.min(maxScroll, searchScroll + (verticalAmount < 0 ? 1 : -1)));
+            if (next != searchScroll) { searchScroll = next; init(); return true; }
+        } else if (historyTab) {
             int maxScroll = Math.max(0, MuteHistory.entries().size() - 6);
             int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != historyScroll) {
@@ -550,24 +564,34 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
         context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
-        String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПРОЧЕЕ · " + target : (banTab ? "БАНЫ" : "МУТЫ"));
+        String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПОИСК НАРУШЕНИЙ" : (banTab ? "БАНЫ" : "МУТЫ"));
         context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName
             + (historyTab ? "   /   ЗАПИСЕЙ: " + MuteHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
             width / 2, panelTop + panelHeight - 14, 0xFFD5B17C);
         if (otherTab) {
-            List<PunishmentHistory.Entry> records = playerHistory();
-            int start = pageStart(), end = Math.min(start + pageSize(), records.size());
-            if (records.isEmpty()) {
-                context.drawCenteredTextWithShadow(textRenderer, "История наказаний игрока пуста",
-                    width / 2, panelTop + 135, 0xFFBBBBBB);
+            List<PunishmentHistory.RuleStat> stats = playerRuleStats();
+            if (searchNick.isBlank()) {
+                context.drawCenteredTextWithShadow(textRenderer, "Введите ник, чтобы посмотреть нарушения",
+                    width / 2, panelTop + 145, 0xFFBBBBBB);
+            } else if (stats.isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer, "Для игрока " + searchNick + " записей нет",
+                    width / 2, panelTop + 145, 0xFFBBBBBB);
             } else {
+                int start = Math.min(searchScroll, Math.max(0, stats.size() - 7));
+                int end = Math.min(start + 7, stats.size());
                 for (int i = start; i < end; i++) {
-                    PunishmentHistory.Entry entry = records.get(i);
-                    long count = records.stream().filter(record ->
-                        record.type().equals(entry.type()) && record.rule().equals(entry.rule())).count();
-                    int y = panelTop + 108 + (i - start) * 31;
-                    drawInfoRow(context, y, entry.type() + "  ·  " + entry.duration() + "  ·  " + entry.date(),
-                        "Правило: " + entry.rule() + "   ·   Нарушений: " + count);
+                    PunishmentHistory.RuleStat stat = stats.get(i);
+                    int y = panelTop + 108 + (i - start) * 29;
+                    int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+                    context.fill(left, y, right, y + 25, 0xFF17191A);
+                    context.fill(left + 1, y + 1, right - 1, y + 24, 0xFF76502D);
+                    context.fill(left + 3, y + 3, right - 3, y + 22, 0xFF39332B);
+                    context.drawTextWithShadow(textRenderer,
+                        textRenderer.trimToWidth(stat.rule(), panelWidth - 92),
+                        left + 9, y + 8, 0xFFE0B879);
+                    String count = "x" + stat.count();
+                    context.drawTextWithShadow(textRenderer, count,
+                        right - 12 - textRenderer.getWidth(count), y + 8, 0xFFFFC45C);
                 }
             }
         }
