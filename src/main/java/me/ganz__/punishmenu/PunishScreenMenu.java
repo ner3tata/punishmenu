@@ -395,8 +395,23 @@ public final class PunishScreenMenu extends Screen {
             searchField.setChangedListener(value -> {
                 searchNick = value;
                 searchScroll = 0;
+                confirmClear = false;
             });
             addDrawableChild(searchField);
+
+            if (!searchNick.isBlank()) {
+                addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
+                    panelLeft + 170, footerY - 25, 126, 19, b -> {
+                        if (confirmClear) {
+                            PunishmentHistory.clearPlayer(searchNick.trim());
+                            searchScroll = 0;
+                            confirmClear = false;
+                        } else {
+                            confirmClear = true;
+                        }
+                        init();
+                    });
+            }
         }
         if (historyTab) {
             List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
