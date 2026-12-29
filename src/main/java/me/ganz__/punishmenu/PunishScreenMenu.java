@@ -292,7 +292,7 @@ public final class PunishScreenMenu extends Screen {
         int col = index % 2;
         int anchorX = colX(col);
         // Left-column entries open to the right; right-column entries open to the left.
-        int desiredX = col == 0 ? anchorX - popupW - 6 : anchorX + columnWidth + 6;
+        int desiredX = col == 0 ? anchorX + columnWidth + 6 : anchorX - popupW - 6;
         return Math.max(6, Math.min(desiredX, width - popupW - 6));
     }
 
@@ -306,7 +306,7 @@ public final class PunishScreenMenu extends Screen {
         int idx = submenuIndex(openSubmenu);
         int row = idx / 2, col = idx % 2;
         int ax = colX(col), ay = rowY(row);
-        int arrowX = col == 0 ? ax : ax + columnWidth - 20;
+        int arrowX = col == 0 ? ax : ax + columnWidth - 38;
         int minX = Math.min(arrowX, popupX);
         int maxX = Math.max(arrowX + 20, popupX + popupWidth);
         if (mx >= minX - 4 && mx <= maxX + 4 && my >= Math.min(ay, popupY) - 4
@@ -527,7 +527,7 @@ public final class PunishScreenMenu extends Screen {
                 int relative = i - pageStart;
                 int col = relative % 2, row = relative / 2;
                 int x = colX(col), y = rowY(row);
-                int arrowX = col == 0 ? x : x + columnWidth - 20;
+                int arrowX = col == 0 ? x : x + columnWidth - 38;
                 if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
                     hovered = key;
                     break;
