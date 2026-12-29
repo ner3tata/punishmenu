@@ -83,6 +83,7 @@ public final class PunishScreenMenu extends Screen {
     private boolean otherStats;
     private boolean confirmClear;
     private int page = 0;
+    private int historyScroll = 0;
     private String openSubmenu = "";
     private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
     private final List<Outline> outlines = new ArrayList<>();
@@ -397,6 +398,22 @@ public final class PunishScreenMenu extends Screen {
                 });
         }
         if (historyTab) {
+            List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
+            int visible = Math.min(6, muteRecords.size());
+            int maxScroll = Math.max(0, muteRecords.size() - 6);
+            historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
+            int first = historyScroll;
+            for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
+                MuteHistory.Entry entry = muteRecords.get(muteRecords.size() - 1 - i);
+                int y = panelTop + 78 + (i - first) * 34;
+                addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
+                    panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
+                        MinecraftClient client = MinecraftClient.getInstance();
+                        if (client.getNetworkHandler() != null) {
+                            client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
+                        }
+                    });
+            }
             addMenuButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
                 panelLeft + 10, footerY - 25, 112, 19, false, b -> {
                     if (confirmClear) { MuteHistory.clear(); page = 0; }
@@ -404,14 +421,8 @@ public final class PunishScreenMenu extends Screen {
                     init();
                 });
         }
-        addMenuButton(Text.literal("‹"), panelLeft + 10, footerY, 48, 21, false, b -> {
-            if (page > 0) { page--; openSubmenu = ""; init(); }
-        });
         addMenuButton(Text.literal("ЗАКРЫТЬ"), panelLeft + (panelWidth - 120) / 2,
             footerY, 120, 21, false, b -> close());
-        addMenuButton(Text.literal("›"), panelLeft + panelWidth - 58, footerY, 48, 21, false, b -> {
-            if (page + 1 < pageCount()) { page++; openSubmenu = ""; init(); }
-        });
         // History is a utility action in the lower-right, not a third top-level tab.
         addMenuButton(Text.literal(historyTab ? "НАЗАД" : "ИСТОРИЯ"),
             panelLeft + panelWidth - 98, footerY - 25, 88, 19, historyTab, b -> {
@@ -423,13 +434,28 @@ public final class PunishScreenMenu extends Screen {
                 openSubmenu = "";
                 init();
             });
-        addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
-            panelLeft + panelWidth - 98, footerY - 50, 88, 19, b -> {
-                MinecraftClient client = MinecraftClient.getInstance();
-                if (client.getNetworkHandler() != null) {
-                    client.getNetworkHandler().sendChatCommand("unmute " + target);
-                }
-            });
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double verticalAmount) {
+        if (historyTab) {
+            int maxScroll = Math.max(0, MuteHistory.entries().size() - 6);
+            int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
+            if (next != historyScroll) {
+                historyScroll = next;
+                init();
+                return true;
+            }
+        } else {
+            int next = Math.max(0, Math.min(pageCount() - 1, page + (verticalAmount < 0 ? 1 : -1)));
+            if (next != page) {
+                page = next;
+                openSubmenu = "";
+                init();
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, verticalAmount);
     }
 
     @Override
@@ -534,7 +560,8 @@ public final class PunishScreenMenu extends Screen {
         context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
         context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
         String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПРОЧЕЕ · " + target : (banTab ? "БАНЫ" : "МУТЫ"));
-        context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName + "   /   СТРАНИЦА " + (page + 1),
+        context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName
+            + (historyTab ? "   /   ЗАПИСЕЙ: " + MuteHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
             width / 2, panelTop + panelHeight - 14, 0xFFD5B17C);
         if (otherTab) {
             if (otherStats) {
@@ -569,40 +596,30 @@ public final class PunishScreenMenu extends Screen {
         }
         if (historyTab) {
             List<MuteHistory.Entry> history = MuteHistory.entries();
-            int start = page * 6;
+            int start = historyScroll;
             int end = Math.min(start + 6, history.size());
             if (history.isEmpty()) {
                 context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
-                    width / 2, panelTop + 105, 0xFFBBBBBB);
+                    width / 2, panelTop + 120, 0xFFBBBBBB);
             } else {
-                java.time.LocalDate previousDay = null;
-                int y = panelTop + 74;
                 for (int i = start; i < end; i++) {
-                    MuteHistory.Entry entry = history.get(i);
-                    java.time.LocalDate day = java.time.Instant.ofEpochMilli(entry.timestamp())
-                        .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-                    if (!day.equals(previousDay)) {
-                        String dayLabel = day.equals(java.time.LocalDate.now()) ? "Сегодня"
-                            : day.equals(java.time.LocalDate.now().minusDays(1)) ? "Вчера"
-                            : day.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
-                        context.drawTextWithShadow(textRenderer, dayLabel, panelLeft + 12, y, 0xFFE4B56E);
-                        y += 12;
-                        previousDay = day;
-                    }
+                    MuteHistory.Entry entry = history.get(history.size() - 1 - i);
+                    int y = panelTop + 78 + (i - start) * 34;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 28, 0xFF17191A);
-                    context.fill(left + 1, y + 1, right - 1, y + 27, 0xFF76502D);
-                    context.fill(left + 3, y + 3, right - 3, y + 25, 0xFF39332B);
+                    context.fill(left, y, right, y + 30, 0xFF17191A);
+                    context.fill(left + 1, y + 1, right - 1, y + 29, 0xFF76502D);
+                    context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF39332B);
                     context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
-                    String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date().substring(11);
+                    String first = "№" + (i + 1) + "  " + entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
                     String second = "Причина: " + entry.reason();
-                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 132),
                         left + 9, y + 4, 0xFFE0B879);
-                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 132),
                         left + 9, y + 16, 0xFFFFFFFF);
-                    y += 30;
                 }
             }
+            context.drawTextWithShadow(textRenderer, "КОЛЁСИКО МЫШИ — ПРОКРУТКА ИСТОРИИ",
+                panelLeft + 12, panelTop + panelHeight - 47, 0xFFC5A477);
         }
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
             context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF17191A);
