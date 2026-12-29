@@ -74,7 +74,7 @@ public final class PunishmentHistory {
             try {
                 for (String line : Files.readAllLines(FILE, StandardCharsets.UTF_8)) {
                     String[] p = line.split("\\|", -1);
-                    if (p.length != 6) continue;
+                    if (p.length != 5) continue;
                     try {
                         ENTRIES.add(new Entry(decode(p[1]), decode(p[2]), decode(p[3]),
                             decode(p[4]), Long.parseLong(p[0])));
@@ -103,7 +103,7 @@ public final class PunishmentHistory {
             for (Entry entry : ENTRIES) {
                 lines.add(entry.timestamp() + "|" + encode(entry.player()) + "|"
                     + encode(entry.type()) + "|" + encode(entry.rule()) + "|"
-                    + encode(entry.duration()) + "|0");
+                    + encode(entry.duration()));
             }
             Files.write(FILE, lines, StandardCharsets.UTF_8);
         } catch (IOException ignored) {
