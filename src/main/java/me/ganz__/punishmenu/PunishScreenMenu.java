@@ -434,6 +434,18 @@ public final class PunishScreenMenu extends Screen {
                         }
                     });
             }
+            addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ ИСТОРИЮ?" : "ОЧИСТИТЬ ИСТОРИЮ"),
+                panelLeft + 10, footerY - 25, 190, 19, b -> {
+                    if (confirmClear) {
+                        MuteHistory.clear();
+                        historyScroll = 0;
+                        page = 0;
+                        confirmClear = false;
+                    } else {
+                        confirmClear = true;
+                    }
+                    init();
+                });
         }
         addMenuButton(Text.literal("ЗАКРЫТЬ"), panelLeft + (panelWidth - 120) / 2,
             footerY, 120, 21, false, b -> close());
