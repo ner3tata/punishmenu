@@ -61,6 +61,15 @@ public final class PunishmentHistory {
         return Collections.unmodifiableList(result);
     }
 
+
+    /** Removes only the locally recorded punishments for the requested player. */
+    public static synchronized void clearPlayer(String player) {
+        if (player == null || player.isBlank()) return;
+        load();
+        ENTRIES.removeIf(entry -> entry.player().equalsIgnoreCase(player.trim()));
+        save();
+    }
+
     public static synchronized void add(String player, String type, String rule, String duration) {
         load();
         ENTRIES.add(0, new Entry(player, type, rule, duration, System.currentTimeMillis()));
