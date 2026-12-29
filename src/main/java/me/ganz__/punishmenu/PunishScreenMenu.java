@@ -303,7 +303,7 @@ public final class PunishScreenMenu extends Screen {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x, y, columnWidth - starWidth, buttonHeight, false, b -> punish(punishment));
             }
-            addMenuButton(Text.literal(FavoriteStore.isFavorite(favoriteKey(punishment)) ? "★" : "☆"),
+            addMenuButton(Text.literal(FavoriteStore.isFavorite(favoriteKey(punishment)) ? "★" : "☆").formatted(Formatting.GOLD),
                 x + columnWidth - starWidth, y, starWidth, buttonHeight, false, b -> toggleFavorite(punishment));
         }
 
