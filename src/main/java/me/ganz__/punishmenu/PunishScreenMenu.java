@@ -404,7 +404,7 @@ public final class PunishScreenMenu extends Screen {
             historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
             int first = historyScroll;
             for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
-                MuteHistory.Entry entry = muteRecords.get(muteRecords.size() - 1 - i);
+                MuteHistory.Entry entry = muteRecords.get(i);
                 int y = panelTop + 78 + (i - first) * 34;
                 addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
                     panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
@@ -603,7 +603,7 @@ public final class PunishScreenMenu extends Screen {
                     width / 2, panelTop + 120, 0xFFBBBBBB);
             } else {
                 for (int i = start; i < end; i++) {
-                    MuteHistory.Entry entry = history.get(history.size() - 1 - i);
+                    MuteHistory.Entry entry = history.get(i);
                     int y = panelTop + 78 + (i - start) * 34;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
                     context.fill(left, y, right, y + 30, 0xFF17191A);
@@ -618,8 +618,6 @@ public final class PunishScreenMenu extends Screen {
                         left + 9, y + 16, 0xFFFFFFFF);
                 }
             }
-            context.drawTextWithShadow(textRenderer, "КОЛЁСИКО МЫШИ — ПРОКРУТКА ИСТОРИИ",
-                panelLeft + 12, panelTop + panelHeight - 47, 0xFFC5A477);
         }
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
             context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF17191A);
