@@ -107,22 +107,31 @@ public final class PunishScreenMenu extends Screen {
         init();
     }
 
+    private int pageStart() {
+        if (historyTab) return page * 6;
+        if (!banTab && page > 0) return 12 + (page - 1) * 13;
+        return page * PAGE_SIZE;
+    }
+
     private int pageSize() {
-        return historyTab ? 6 : PAGE_SIZE;
+        if (historyTab) return 6;
+        return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
     private int pageCount() {
         int size = historyTab ? MuteHistory.entries().size() : currentList().size();
-        return Math.max(1, (size + pageSize() - 1) / pageSize());
+        if (historyTab) return Math.max(1, (size + 5) / 6);
+        if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
+        return Math.max(1, (size + PAGE_SIZE - 1) / PAGE_SIZE);
     }
 
     private int rows() {
-        int start = page * PAGE_SIZE;
-        return (Math.min(PAGE_SIZE, currentList().size() - start) + 1) / 2;
+        int start = pageStart();
+        return (Math.min(pageSize(), currentList().size() - start) + 1) / 2;
     }
 
     private int rowY(int row) {
-        return panelTop + 63 + row * rowPitch;
+        return panelTop + 76 + row * rowPitch;
     }
 
     private int colX(int col) {
@@ -139,10 +148,13 @@ public final class PunishScreenMenu extends Screen {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             context.fill(x, y, x + w, y + h, 0xFF17191A);
             context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF76502D);
+            int shade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF514333 : 0xFF493A2B;
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
-                isHovered() ? 0xFFB77A3E : 0xFF493A2B);
+                isHovered() ? 0xFFB77A3E : shade);
             context.fill(x + 3, y + 3, x + w - 3, y + 4, 0xFFCAA36A);
             context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, 0xFF30271F);
+            context.fill(x + 4, y + 5, x + 6, y + 7, 0xFFD0A66B);
+            context.fill(x + w - 6, y + 5, x + w - 4, y + 7, 0xFF8A6944);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
             Text message = getMessage();
             String label = message.getString();
@@ -221,8 +233,9 @@ public final class PunishScreenMenu extends Screen {
             default -> "";
         };
         List<Punishment> list = currentList();
-        for (int i = page * PAGE_SIZE; i < Math.min((page + 1) * PAGE_SIZE, list.size()); i++) {
-            if (list.get(i).label().equals(wanted)) return i - page * PAGE_SIZE;
+        int start = pageStart();
+        for (int i = start; i < Math.min(start + pageSize(), list.size()); i++) {
+            if (list.get(i).label().equals(wanted)) return i - start;
         }
         return -1;
     }
@@ -264,10 +277,10 @@ public final class PunishScreenMenu extends Screen {
         panelTop = (height - panelHeight) / 2;
         columnWidth = (panelWidth - 28) / 2;
         int rowCount = rows();
-        rowPitch = Math.max(18, Math.min(25, (panelHeight - 112) / Math.max(1, rowCount)));
+        rowPitch = Math.max(18, Math.min(25, (panelHeight - 128) / Math.max(1, rowCount)));
         buttonHeight = Math.max(16, Math.min(20, rowPitch - 2));
 
-        int tabY = panelTop + 27;
+        int tabY = panelTop + 42;
         int tabGap = 10;
         int tabW = (panelWidth - 20 - tabGap) / 2;
         int tabX0 = panelLeft + 10;
@@ -282,8 +295,8 @@ public final class PunishScreenMenu extends Screen {
             banTab = true; historyTab = false; page = 0; openSubmenu = ""; init();
         });
 
-        int pageStart = page * PAGE_SIZE;
-        int pageEnd = Math.min(pageStart + PAGE_SIZE, list.size());
+        int pageStart = pageStart();
+        int pageEnd = Math.min(pageStart + pageSize(), list.size());
         if (!historyTab) for (int i = pageStart; i < pageEnd; i++) {
             Punishment punishment = list.get(i);
             int relative = i - pageStart;
@@ -331,6 +344,14 @@ public final class PunishScreenMenu extends Screen {
         }
 
         int footerY = panelTop + panelHeight - 31;
+        if (!historyTab && !banTab) {
+            boolean notifications = MuteNoticeSettings.isEnabled();
+            addMenuButton(Text.literal("УВЕДОМЛЕНИЯ: " + (notifications ? "ВКЛ" : "ВЫКЛ")),
+                panelLeft + 10, footerY - 25, 150, 19, notifications, b -> {
+                    MuteNoticeSettings.toggle();
+                    init();
+                });
+        }
         if (historyTab) {
             addMenuButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
                 panelLeft + 10, footerY - 25, 112, 19, false, b -> {
@@ -364,8 +385,8 @@ public final class PunishScreenMenu extends Screen {
         if (!banTab && !historyTab) {
             String hovered = "";
             List<Punishment> list = currentList();
-            int pageStart = page * PAGE_SIZE;
-            int pageEnd = Math.min(pageStart + PAGE_SIZE, list.size());
+            int pageStart = pageStart();
+            int pageEnd = Math.min(pageStart + pageSize(), list.size());
             for (int i = pageStart; i < pageEnd; i++) {
                 String key = submenuKey(i);
                 if (key.isEmpty()) continue;
@@ -402,6 +423,24 @@ public final class PunishScreenMenu extends Screen {
         client.getNetworkHandler().sendChatCommand(command);
         if (!banTab) {
             MuteHistory.add(target, punishment.duration(), punishment.reason());
+            if (MuteNoticeSettings.isEnabled()) {
+                Text unmute = Text.literal("РАЗМУТИТЬ")
+                    .styled(style -> style.withColor(Formatting.GREEN).withBold(true)
+                        .withUnderline(true)
+                        .withClickEvent(new net.minecraft.text.ClickEvent.RunCommand("/unmute " + target))
+                        .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(
+                            Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
+                Text notice = Text.literal("\n╔══ OREMINE • STAFF CONTROL ══╗\n")
+                    .formatted(Formatting.GOLD, Formatting.BOLD)
+                    .append(Text.literal("  Команда мута отправлена игроку ")
+                        .formatted(Formatting.GRAY))
+                    .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
+                    .append(Text.literal(".\n  ").formatted(Formatting.GRAY))
+                    .append(unmute)
+                    .append(Text.literal("\n╚════════════════════════════╝\n")
+                        .formatted(Formatting.GOLD, Formatting.BOLD));
+                client.player.sendMessage(notice, false);
+            }
         }
         close();
     }
@@ -415,9 +454,12 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelTop + panelHeight - 2, 0xFF39332B);
         context.fill(panelLeft + 4, panelTop + 4, panelLeft + panelWidth - 4, panelTop + 6, 0xFFB9854D);
         context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF5C4029);
-        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF987044);
+        context.fill(panelLeft + 4, panelTop + 68, panelLeft + panelWidth - 4, panelTop + 70, 0xFF987044);
+        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF5C4029);
         context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFF987044);
         context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFF987044);
+        context.fill(panelLeft + 6, panelTop + 73, panelLeft + 8, panelTop + panelHeight - 40, 0xFF5C7777);
+        context.fill(panelLeft + panelWidth - 8, panelTop + 73, panelLeft + panelWidth - 6, panelTop + panelHeight - 40, 0xFF5C7777);
         context.fill(panelLeft + panelWidth - 4, panelTop + 4, panelLeft + panelWidth - 2, panelTop + panelHeight - 4, 0xFF987044);
         // Corner rivets and small industrial markings.
         int rivet = 0xFFD0A66B;
@@ -426,7 +468,7 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + 8, panelTop + panelHeight - 14, panelLeft + 12, panelTop + panelHeight - 10, rivet);
         context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
         context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
-        context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 40, 0xFFF0E4D0);
+        context.drawCenteredTextWithShadow(textRenderer, "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
         String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (banTab ? "БАНЫ" : "МУТЫ");
         context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName + "   /   СТРАНИЦА " + (page + 1),
             width / 2, panelTop + panelHeight - 9, 0xFFD5B17C);
@@ -453,8 +495,10 @@ public final class PunishScreenMenu extends Screen {
                         previousDay = day;
                     }
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 28, 0xFF071421);
-                    context.fill(left + 2, y + 2, right - 2, y + 26, 0xFF24465F);
+                    context.fill(left, y, right, y + 28, 0xFF17191A);
+                    context.fill(left + 1, y + 1, right - 1, y + 27, 0xFF76502D);
+                    context.fill(left + 3, y + 3, right - 3, y + 25, 0xFF39332B);
+                    context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
                     String first = entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date().substring(11);
                     String second = "Причина: " + entry.reason();
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
