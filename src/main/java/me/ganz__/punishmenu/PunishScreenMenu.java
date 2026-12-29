@@ -458,7 +458,7 @@ public final class PunishScreenMenu extends Screen {
             command = root + " " + target + " " + punishment.duration() + " " + punishment.reason();
         }
         client.getNetworkHandler().sendChatCommand(command);
-        PunishmentHistory.add(target, banTab ? "БАН" : "МУТ", punishment.reason(), punishment.duration());
+        PunishmentHistory.add(target, banTab ? "БАН" : "МУТ", punishment.label(), punishment.duration());
         if (!banTab) {
             MuteHistory.add(target, punishment.duration(), punishment.reason());
             if (MuteNoticeSettings.isEnabled()) {
