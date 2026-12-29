@@ -36,7 +36,7 @@ public final class MuteHistory {
         return Collections.unmodifiableList(new ArrayList<>(ENTRIES));
     }
 
-    public static synchronized void add(String player, String duration, String reason) {
+    public static synchronized void clear() {\n        load();\n        ENTRIES.clear();\n        save();\n    }\n\n    public static synchronized void add(String player, String duration, String reason) {
         load();
         ENTRIES.add(0, new Entry(player, duration, reason, System.currentTimeMillis()));
         while (ENTRIES.size() > MAX_ENTRIES) ENTRIES.remove(ENTRIES.size() - 1);
