@@ -437,7 +437,7 @@ public final class PunishScreenMenu extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double verticalAmount) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (historyTab) {
             int maxScroll = Math.max(0, MuteHistory.entries().size() - 6);
             int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
@@ -455,7 +455,7 @@ public final class PunishScreenMenu extends Screen {
                 return true;
             }
         }
-        return super.mouseScrolled(mouseX, mouseY, verticalAmount);
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
