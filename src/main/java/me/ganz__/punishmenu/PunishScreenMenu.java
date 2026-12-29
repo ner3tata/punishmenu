@@ -75,7 +75,7 @@ public final class PunishScreenMenu extends Screen {
         p("6.29. Намеренное причинение вреда проекту", "12d", "6.29. Намеренное причинение вреда проекту")
     );
 
-    private record Outline(int x, int y, int width, int height, boolean selected) {}
+    private record Outline(int x, int y, int width, int height, boolean selected, boolean favorite) {}
     private final String target;
     private boolean banTab;
     private boolean historyTab;
@@ -155,8 +155,13 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected, ButtonWidget.PressAction action) {
+        addMenuButton(label, x, y, w, h, selected, false, action);
+    }
+
+    private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected,
+                               boolean favorite, ButtonWidget.PressAction action) {
         addDrawableChild(new StaticTextButton(x, y, w, h, label, action));
-        outlines.add(new Outline(x, y, w, h, selected));
+        outlines.add(new Outline(x, y, w, h, selected, favorite));
     }
 
     private String submenuKey(int index) {
@@ -285,26 +290,27 @@ public final class PunishScreenMenu extends Screen {
             int arrowWidth = key.isEmpty() ? 0 : 20;
             int starWidth = 18;
             int textWidth = columnWidth - arrowWidth - starWidth;
+            boolean favorite = FavoriteStore.isFavorite(favoriteKey(punishment));
             if (!key.isEmpty() && col == 0) {
-                addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, b -> {
+                addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, favorite, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x + arrowWidth, y, textWidth, buttonHeight, false, b -> punish(punishment));
+                    x + arrowWidth, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
             } else if (!key.isEmpty()) {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, textWidth, buttonHeight, false, b -> punish(punishment));
-                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, b -> {
+                    x, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
+                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, favorite, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
             } else {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, columnWidth - starWidth, buttonHeight, false, b -> punish(punishment));
+                    x, y, columnWidth - starWidth, buttonHeight, false, favorite, b -> punish(punishment));
             }
-            addMenuButton(Text.literal(FavoriteStore.isFavorite(favoriteKey(punishment)) ? "★" : "☆").formatted(Formatting.GOLD),
-                x + columnWidth - starWidth, y, starWidth, buttonHeight, false, b -> toggleFavorite(punishment));
+            addMenuButton(Text.literal(favorite ? "★" : "☆").formatted(Formatting.GOLD),
+                x + columnWidth - starWidth, y, starWidth, buttonHeight, false, favorite, b -> toggleFavorite(punishment));
         }
 
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
@@ -455,8 +461,8 @@ public final class PunishScreenMenu extends Screen {
         for (Outline outline : outlines) {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
-            if (hovered || outline.selected()) {
-                int color = 0xFF45B8FF;
+            if (hovered || outline.selected() || outline.favorite()) {
+                int color = hovered || outline.selected() ? 0xFF45B8FF : 0xFFFFD54A;
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
