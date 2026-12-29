@@ -15,7 +15,6 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** Local history of mute commands sent from the moderation menu. */
 public final class MuteHistory {
-    private static final int MAX_ENTRIES = 200;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
         .resolve("punishmenu-mute-history.txt");
     private static final DateTimeFormatter DATE_FORMAT =
@@ -45,7 +44,6 @@ public final class MuteHistory {
     public static synchronized void add(String player, String duration, String reason) {
         load();
         ENTRIES.add(0, new Entry(player, duration, reason, System.currentTimeMillis()));
-        while (ENTRIES.size() > MAX_ENTRIES) ENTRIES.remove(ENTRIES.size() - 1);
         save();
     }
 
