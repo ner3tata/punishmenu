@@ -427,13 +427,23 @@ public final class PunishScreenMenu extends Screen {
                         MinecraftClient client = MinecraftClient.getInstance();
                         if (client.getNetworkHandler() != null) {
                             client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
+                            MuteHistory.remove(entry);
+                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 6));
+                            confirmClear = false;
+                            init();
                         }
                     });
             }
-            addMenuButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
-                panelLeft + 10, footerY - 25, 112, 19, false, b -> {
-                    if (confirmClear) { MuteHistory.clear(); page = 0; }
-                    confirmClear = !confirmClear;
+            addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ ИСТОРИЮ?" : "ОЧИСТИТЬ ИСТОРИЮ"),
+                panelLeft + 10, footerY - 25, 190, 19, b -> {
+                    if (confirmClear) {
+                        MuteHistory.clear();
+                        historyScroll = 0;
+                        page = 0;
+                        confirmClear = false;
+                    } else {
+                        confirmClear = true;
+                    }
                     init();
                 });
         }
