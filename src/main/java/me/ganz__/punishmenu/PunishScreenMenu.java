@@ -427,8 +427,8 @@ public final class PunishScreenMenu extends Screen {
                 Text unmute = Text.literal("РАЗМУТИТЬ")
                     .styled(style -> style.withColor(Formatting.GREEN).withBold(true)
                         .withUnderline(true)
-                        .withClickEvent(new net.minecraft.text.ClickEvent.RunCommand("/unmute " + target))
-                        .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(
+                        .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, "/unmute " + target))
+                        .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
                             Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
                 Text notice = Text.literal("\n╔══ OREMINE • STAFF CONTROL ══╗\n")
                     .formatted(Formatting.GOLD, Formatting.BOLD)
