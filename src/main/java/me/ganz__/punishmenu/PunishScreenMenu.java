@@ -286,8 +286,10 @@ public final class PunishScreenMenu extends Screen {
                 });
             } else {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, columnWidth, buttonHeight, false, b -> punish(punishment));
+                    x, y, columnWidth - starWidth, buttonHeight, false, b -> punish(punishment));
             }
+            addMenuButton(Text.literal(FavoriteStore.isFavorite(favoriteKey(punishment)) ? "★" : "☆"),
+                x + columnWidth - starWidth, y, starWidth, buttonHeight, false, b -> toggleFavorite(punishment));
         }
 
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
