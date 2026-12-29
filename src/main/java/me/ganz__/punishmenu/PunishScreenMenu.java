@@ -80,7 +80,6 @@ public final class PunishScreenMenu extends Screen {
     private boolean banTab;
     private boolean historyTab;
     private boolean otherTab;
-    private boolean otherStats;
     private boolean confirmClear;
     private int page = 0;
     private int historyScroll = 0;
@@ -134,7 +133,7 @@ public final class PunishScreenMenu extends Screen {
     private int pageCount() {
         if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
         if (otherTab) {
-            int size = otherStats ? playerRuleStats().size() : playerHistory().size();
+            int size = playerHistory().size();
             return Math.max(1, (size + pageSize() - 1) / pageSize());
         }
         int size = currentList().size();
@@ -143,7 +142,7 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int rows() {
-        int size = otherTab ? (otherStats ? playerRuleStats().size() : playerHistory().size()) : currentList().size();
+        int size = otherTab ? playerHistory().size() : currentList().size();
         int start = pageStart();
         return Math.max(1, (Math.min(pageSize(), Math.max(0, size - start)) + 1) / 2);
     }
@@ -321,14 +320,6 @@ public final class PunishScreenMenu extends Screen {
             banTab = true; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
         });
 
-        if (otherTab) {
-            int subY = panelTop + 76;
-            int subW = (panelWidth - 30) / 2;
-            addMenuButton(Text.literal("ИСТОРИЯ НАКАЗАНИЙ"),
-                panelLeft + 10, subY, subW, 20, !otherStats, b -> { otherStats = false; page = 0; init(); });
-            addMenuButton(Text.literal("НАРУШЕННЫЕ ПРАВИЛА"),
-                panelLeft + 20 + subW, subY, subW, 20, otherStats, b -> { otherStats = true; page = 0; init(); });
-        }
         int pageStart = pageStart();
         int pageEnd = Math.min(pageStart + pageSize(), list.size());
         if (!historyTab && !otherTab) for (int i = pageStart; i < pageEnd; i++) {
@@ -564,33 +555,19 @@ public final class PunishScreenMenu extends Screen {
             + (historyTab ? "   /   ЗАПИСЕЙ: " + MuteHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
             width / 2, panelTop + panelHeight - 14, 0xFFD5B17C);
         if (otherTab) {
-            if (otherStats) {
-                List<PunishmentHistory.RuleStat> stats = playerRuleStats();
-                int start = pageStart(), end = Math.min(start + pageSize(), stats.size());
-                if (stats.isEmpty()) {
-                    context.drawCenteredTextWithShadow(textRenderer, "Нарушений пока не зафиксировано",
-                        width / 2, panelTop + 135, 0xFFBBBBBB);
-                } else {
-                    for (int i = start; i < end; i++) {
-                        PunishmentHistory.RuleStat stat = stats.get(i);
-                        int y = panelTop + 108 + (i - start) * 31;
-                        drawInfoRow(context, y, stat.type() + "  ·  " + stat.rule(),
-                            "Зафиксировано нарушений: " + stat.count());
-                    }
-                }
+            List<PunishmentHistory.Entry> records = playerHistory();
+            int start = pageStart(), end = Math.min(start + pageSize(), records.size());
+            if (records.isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer, "История наказаний игрока пуста",
+                    width / 2, panelTop + 135, 0xFFBBBBBB);
             } else {
-                List<PunishmentHistory.Entry> records = playerHistory();
-                int start = pageStart(), end = Math.min(start + pageSize(), records.size());
-                if (records.isEmpty()) {
-                    context.drawCenteredTextWithShadow(textRenderer, "История наказаний игрока пуста",
-                        width / 2, panelTop + 135, 0xFFBBBBBB);
-                } else {
-                    for (int i = start; i < end; i++) {
-                        PunishmentHistory.Entry entry = records.get(i);
-                        int y = panelTop + 108 + (i - start) * 31;
-                        drawInfoRow(context, y, entry.type() + "  ·  " + entry.duration() + "  ·  " + entry.date(),
-                            "Правило: " + entry.rule());
-                    }
+                for (int i = start; i < end; i++) {
+                    PunishmentHistory.Entry entry = records.get(i);
+                    long count = records.stream().filter(record ->
+                        record.type().equals(entry.type()) && record.rule().equals(entry.rule())).count();
+                    int y = panelTop + 108 + (i - start) * 31;
+                    drawInfoRow(context, y, entry.type() + "  ·  " + entry.duration() + "  ·  " + entry.date(),
+                        "Правило: " + entry.rule() + "   ·   Нарушений: " + count);
                 }
             }
         }
@@ -610,10 +587,13 @@ public final class PunishScreenMenu extends Screen {
                     context.fill(left + 1, y + 1, right - 1, y + 29, 0xFF76502D);
                     context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF39332B);
                     context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
-                    String first = "№" + (i + 1) + "  " + entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
+                    String number = "№" + (history.size() - i);
+                    String first = "  " + entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
                     String second = "Причина: " + entry.reason();
-                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 132),
-                        left + 9, y + 4, 0xFFE0B879);
+                    context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFC45C);
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first,
+                        panelWidth - 132 - textRenderer.getWidth(number)),
+                        left + 9 + textRenderer.getWidth(number), y + 4, 0xFFE0B879);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 132),
                         left + 9, y + 16, 0xFFFFFFFF);
                 }
