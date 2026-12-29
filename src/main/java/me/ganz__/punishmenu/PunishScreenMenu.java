@@ -320,6 +320,14 @@ public final class PunishScreenMenu extends Screen {
         }
 
         int footerY = panelTop + panelHeight - 31;
+        if (historyTab) {
+            addMenuButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
+                panelLeft + 10, footerY - 25, 112, 19, false, b -> {
+                    if (confirmClear) { MuteHistory.clear(); page = 0; }
+                    confirmClear = !confirmClear;
+                    init();
+                });
+        }
         addMenuButton(Text.literal("‹"), panelLeft + 10, footerY, 48, 21, false, b -> {
             if (page > 0) { page--; openSubmenu = ""; init(); }
         });
@@ -334,6 +342,7 @@ public final class PunishScreenMenu extends Screen {
                 historyTab = !historyTab;
                 banTab = false;
                 page = 0;
+                confirmClear = false;
                 openSubmenu = "";
                 init();
             });
