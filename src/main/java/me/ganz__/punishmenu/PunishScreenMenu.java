@@ -272,7 +272,7 @@ public final class PunishScreenMenu extends Screen {
         outlines.clear();
         List<Punishment> list = currentList();
         panelWidth = Math.min(520, width - 16);
-        panelHeight = Math.min(350, height - 12);
+        panelHeight = Math.min(350, height - 28);
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
         columnWidth = (panelWidth - 28) / 2;
