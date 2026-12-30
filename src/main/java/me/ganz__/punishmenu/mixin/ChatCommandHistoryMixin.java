@@ -17,26 +17,17 @@ public abstract class ChatCommandHistoryMixin {
         String command = chatText.trim();
         if (command.startsWith("/")) command = command.substring(1);
         String[] parts = command.split("\\s+", 4);
-        if (parts.length < 2) return;
+        if (parts.length < 3) return;
 
         String root = parts[0].toLowerCase(Locale.ROOT);
         if (!root.equals("mute") && !root.equals("tempmute") && !root.equals("tempban")) return;
         String target = parts[1];
-        String duration;
-        String reason;
+        String duration = parts[2];
+        int reasonStart = command.indexOf(duration, command.indexOf(target) + target.length()) + duration.length();
+        String reason = reasonStart >= duration.length() ? command.substring(reasonStart).trim() : "";
+        if (reason.isBlank()) reason = "Без причины";
+
         boolean ban = root.equals("tempban");
-
-        if (root.equals("mute")) {
-            duration = "Навсегда";
-            reason = parts.length >= 3 ? command.substring(command.indexOf(target) + target.length()).trim() : "Без причины";
-        } else {
-            if (parts.length < 3) return;
-            duration = parts[2];
-            int reasonStart = command.indexOf(duration, command.indexOf(target) + target.length()) + duration.length();
-            reason = reasonStart >= duration.length() ? command.substring(reasonStart).trim() : "";
-            if (reason.isBlank()) reason = "Без причины";
-        }
-
         String type = ban ? "БАН" : "МУТ";
         PunishmentHistory.add(target, type, reason, duration);
         if (!ban) MuteHistory.add(target, duration, reason);
