@@ -59,11 +59,11 @@ public abstract class ChatClickMixin {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void punishmenu$onChatClick(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (button != 0) return;
+        if (button != 0 && button != 1) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.inGameHud == null || client.getNetworkHandler() == null) return;
 
-        if (punishmenu$hoverTarget != null && punishmenu$isOverButtons((int)mouseX, (int)mouseY)) {
+        if (button == 0 && punishmenu$hoverTarget != null && punishmenu$isOverButtons((int)mouseX, (int)mouseY)) {
             int relativeX = (int)mouseX - punishmenu$buttonX;
             String duration = relativeX < PUNISHMENU_BUTTON_W + 3 ? "3h" : "2h";
             String reason = relativeX < PUNISHMENU_BUTTON_W + 3
@@ -88,9 +88,10 @@ public abstract class ChatClickMixin {
         List<ChatHudLine.Visible> lines = accessor.punishmenu$getVisibleMessages();
         if (index < 0 || index >= lines.size()) return;
         WordAtMouse clicked = punishmenu$getWordAtX(client.textRenderer, lines.get(index).content(), (int)x);
-        if (clicked != null && !clicked.highlighted()
-            && client.getNetworkHandler().getPlayerListEntry(clicked.word()) != null) {
-            client.setScreen(new PunishScreenMenu(clicked.word()));
+        String clickedName = clicked == null ? null : clicked.word().replaceAll("^[^A-Za-z0-9_]+|[^A-Za-z0-9_]+$", "");
+        if (clicked != null && !clicked.highlighted() && !clickedName.isEmpty()
+            && client.getNetworkHandler().getPlayerListEntry(clickedName) != null) {
+            client.setScreen(new PunishScreenMenu(clickedName));
             cir.setReturnValue(true);
         }
     }
