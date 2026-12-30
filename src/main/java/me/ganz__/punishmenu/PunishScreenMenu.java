@@ -290,9 +290,17 @@ public final class PunishScreenMenu extends Screen {
 
     private int popupTargetX(int index, int popupW) {
         int col = index % 2;
-        int anchorX = colX(col);
-        // Left-column entries open to the right; right-column entries open to the left.
-        int desiredX = col == 0 ? anchorX + columnWidth + 6 : anchorX - popupW - 6;
+        int rowX = colX(col);
+        int arrowWidth = 24;
+        int starWidth = 20;
+        int arrowX = col == 0 ? rowX : rowX + columnWidth - starWidth - arrowWidth;
+
+        // The submenu must open in the direction the arrow points:
+        // ‹ opens to the left, › opens to the right.
+        int desiredX = col == 0
+            ? arrowX - popupW - 6
+            : arrowX + arrowWidth + 6;
+
         return Math.max(6, Math.min(desiredX, width - popupW - 6));
     }
 
