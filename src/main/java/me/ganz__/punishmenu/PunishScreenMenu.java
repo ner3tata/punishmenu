@@ -306,7 +306,7 @@ public final class PunishScreenMenu extends Screen {
         int idx = submenuIndex(openSubmenu);
         int row = idx / 2, col = idx % 2;
         int ax = colX(col), ay = rowY(row);
-        int arrowX = col == 0 ? ax : ax + columnWidth - 38;
+        int arrowX = col == 0 ? ax : ax + columnWidth - 44;
         int minX = Math.min(arrowX, popupX);
         int maxX = Math.max(arrowX + 20, popupX + popupWidth);
         if (mx >= minX - 4 && mx <= maxX + 4 && my >= Math.min(ay, popupY) - 4
@@ -351,9 +351,10 @@ public final class PunishScreenMenu extends Screen {
             int col = relative % 2, row = relative / 2;
             int x = colX(col), y = rowY(row);
             String key = submenuKey(i);
-            int arrowWidth = key.isEmpty() ? 0 : 20;
-            int starWidth = 18;
-            int textWidth = columnWidth - arrowWidth - starWidth;
+            int arrowWidth = key.isEmpty() ? 0 : 24;
+            int starWidth = 20;
+            int arrowGap = key.isEmpty() ? 0 : 4;
+            int textWidth = columnWidth - arrowWidth - starWidth - arrowGap;
             boolean favorite = FavoriteStore.isFavorite(favoriteKey(punishment));
             if (!key.isEmpty() && col == 0) {
                 addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, favorite, b -> {
@@ -361,11 +362,11 @@ public final class PunishScreenMenu extends Screen {
                     init();
                 });
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x + arrowWidth, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
+                    x + arrowWidth + arrowGap, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
             } else if (!key.isEmpty()) {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
-                addMenuButton(Text.literal("›"), x + textWidth, y, arrowWidth, buttonHeight, false, favorite, b -> {
+                addMenuButton(Text.literal("›"), x + textWidth + arrowGap, y, arrowWidth, buttonHeight, false, favorite, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
@@ -527,7 +528,7 @@ public final class PunishScreenMenu extends Screen {
                 int relative = i - pageStart;
                 int col = relative % 2, row = relative / 2;
                 int x = colX(col), y = rowY(row);
-                int arrowX = col == 0 ? x : x + columnWidth - 38;
+                int arrowX = col == 0 ? x : x + columnWidth - 44;
                 if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
                     hovered = key;
                     break;
