@@ -381,7 +381,7 @@ public final class PunishScreenMenu extends Screen {
         if (!openSubmenu.isEmpty() && !historyTab && !otherTab) {
             int idx = submenuIndex(openSubmenu);
             List<Punishment> choices = submenuChoices(openSubmenu);
-            popupWidth = Math.min(columnWidth, 250);
+            popupWidth = columnWidth;
             popupHeight = choices.size() * (buttonHeight + 2) + 8;
             popupX = popupTargetX(idx, popupWidth);
             popupY = popupTargetY(idx, popupHeight);
