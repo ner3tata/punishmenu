@@ -125,20 +125,20 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int pageStart() {
-        if (historyTab) return page * 5;
+        if (historyTab) return page * 6;
         if (otherTab) return searchScroll;
         if (!banTab && page > 0) return 12 + (page - 1) * 13;
         return page * PAGE_SIZE;
     }
 
     private int pageSize() {
-        if (historyTab) return 5;
+        if (historyTab) return 6;
         if (otherTab) return 7;
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
     private int pageCount() {
-        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 4) / 5);
+        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
         if (otherTab) return Math.max(1, (playerRuleStats().size() + 6) / 7);
         int size = currentList().size();
         if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
@@ -472,8 +472,8 @@ public final class PunishScreenMenu extends Screen {
         }
         if (historyTab) {
             List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
-            int visible = Math.min(5, muteRecords.size());
-            int maxScroll = Math.max(0, muteRecords.size() - 5);
+            int visible = Math.min(6, muteRecords.size());
+            int maxScroll = Math.max(0, muteRecords.size() - 6);
             historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
             int first = historyScroll;
             for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
@@ -485,7 +485,7 @@ public final class PunishScreenMenu extends Screen {
                         if (client.getNetworkHandler() != null) {
                             client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
                             MuteHistory.remove(entry);
-                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 5));
+                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 6));
                             confirmClear = false;
                             init();
                         }
@@ -722,6 +722,8 @@ public final class PunishScreenMenu extends Screen {
             context.fill(popupX + 2, popupY + 2, popupX + popupWidth - 2, popupY + popupHeight - 2, 0xFF302A23);
         }
         super.render(context, mouseX, mouseY, delta);
+        // Draw staff chat above the menu background and widgets, not behind the screen.
+        StaffChatOverlay.render(context);
 
         // Cyan outline for hover; selected tab gets a persistent blue outline.
         for (Outline outline : outlines) {
