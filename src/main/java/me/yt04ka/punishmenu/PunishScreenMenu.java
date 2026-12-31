@@ -137,6 +137,7 @@ public final class PunishScreenMenu extends Screen {
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
+    // Fit as many complete punishment cards as possible above the history footer.
     private int historyVisibleCount() {
         int topOffset = manualOpen ? 96 : 78;
         int availableHeight = panelHeight - topOffset - 68;
