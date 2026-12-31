@@ -94,6 +94,7 @@ public final class PunishScreenMenu extends Screen {
     private int page = 0;
     private int historyScroll = 0;
     private String historySearch = "";
+    private String historySearchInput = "";
     private TextFieldWidget historySearchField;
     private String openSubmenu = "";
 
@@ -516,16 +517,20 @@ public final class PunishScreenMenu extends Screen {
                 });
         }
         if (historyTab) {
+            int searchY = panelTop + (manualOpen ? 91 : 68);
             historySearchField = new TextFieldWidget(textRenderer, panelLeft + 12,
-                panelTop + (manualOpen ? 91 : 68), panelWidth - 24, 20, Text.literal("Номер наказания"));
+                searchY, panelWidth - 104, 20, Text.literal("Номер наказания"));
             historySearchField.setMaxLength(8);
-            historySearchField.setText(historySearch);
-            historySearchField.setPlaceholder(Text.literal("Поиск по номеру наказания..."));
-            historySearchField.setChangedListener(value -> {
-                historySearch = value.replaceAll("[^0-9]", "");
-                historyScroll = 0;
-            });
+            historySearchField.setText(historySearchInput);
+            historySearchField.setPlaceholder(Text.literal("Номер наказания..."));
             addDrawableChild(historySearchField);
+            addMenuButton(Text.literal("НАЙТИ"), panelLeft + panelWidth - 84, searchY, 72, 20,
+                false, b -> {
+                    historySearchInput = historySearchField.getText();
+                    historySearch = historySearchInput.replaceAll("[^0-9]", "");
+                    historyScroll = 0;
+                    init();
+                });
 
             List<HistoryRow> rows = historyRows();
             int y = panelTop + (manualOpen ? 120 : 98);
