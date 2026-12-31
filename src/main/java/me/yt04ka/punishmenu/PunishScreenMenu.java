@@ -1,5 +1,9 @@
 package me.yt04ka.punishmenu;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
@@ -89,7 +93,37 @@ public final class PunishScreenMenu extends Screen {
     private boolean confirmClear;
     private int page = 0;
     private int historyScroll = 0;
+    private String historySearch = "";
+    private TextFieldWidget historySearchField;
     private String openSubmenu = "";
+
+    private record HistoryRow(String dateLabel, PunishmentHistory.Entry entry, int number) {
+        boolean isHeader() { return entry == null; }
+    }
+
+    private List<HistoryRow> historyRows() {
+        List<PunishmentHistory.Entry> entries = PunishmentHistory.entries();
+        List<HistoryRow> rows = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        LocalDate previous = null;
+        String query = historySearch.trim();
+        Integer wantedNumber = query.matches("\\d+") ? Integer.valueOf(query) : null;
+        for (int i = 0; i < entries.size(); i++) {
+            PunishmentHistory.Entry entry = entries.get(i);
+            int number = entries.size() - i;
+            if (wantedNumber != null && number != wantedNumber) continue;
+            LocalDate date = Instant.ofEpochMilli(entry.timestamp()).atZone(ZoneId.systemDefault()).toLocalDate();
+            if (!date.equals(previous)) {
+                String label = date.equals(today) ? "СЕГОДНЯ"
+                    : date.equals(today.minusDays(1)) ? "ВЧЕРА"
+                    : date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+                rows.add(new HistoryRow(label, null, -1));
+                previous = date;
+            }
+            rows.add(new HistoryRow("", entry, number));
+        }
+        return rows;
+    }
     private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
     private final List<Outline> outlines = new ArrayList<>();
     private int popupX, popupY, popupWidth, popupHeight;
@@ -139,9 +173,9 @@ public final class PunishScreenMenu extends Screen {
 
     // Fit as many complete punishment cards as possible above the history footer.
     private int historyVisibleCount() {
-        int topOffset = manualOpen ? 96 : 78;
+        int topOffset = manualOpen ? 120 : 98;
         int availableHeight = panelHeight - topOffset - 68;
-        return Math.max(1, (availableHeight - 30) / 34 + 1);
+        return Math.max(1, availableHeight / 34);
     }
 
     private int pageCount() {
@@ -482,15 +516,27 @@ public final class PunishScreenMenu extends Screen {
                 });
         }
         if (historyTab) {
-            List<PunishmentHistory.Entry> records = PunishmentHistory.entries();
-            int visible = Math.min(historyVisibleCount(), records.size());
-            int maxScroll = Math.max(0, records.size() - historyVisibleCount());
-            historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
-            int first = historyScroll;
-            for (int i = first; i < Math.min(first + visible, records.size()); i++) {
-                PunishmentHistory.Entry entry = records.get(i);
-                if (entry.type().equalsIgnoreCase("МУТ")) {
-                    int y = panelTop + (manualOpen ? 96 : 78) + (i - first) * 34;
+            historySearchField = new TextFieldWidget(textRenderer, panelLeft + 12,
+                panelTop + (manualOpen ? 91 : 68), panelWidth - 24, 20, Text.literal("Номер наказания"));
+            historySearchField.setMaxLength(8);
+            historySearchField.setText(historySearch);
+            historySearchField.setPlaceholder(Text.literal("Поиск по номеру наказания..."));
+            historySearchField.setChangedListener(value -> {
+                historySearch = value.replaceAll("[^0-9]", "");
+                historyScroll = 0;
+            });
+            addDrawableChild(historySearchField);
+
+            List<HistoryRow> rows = historyRows();
+            int y = panelTop + (manualOpen ? 120 : 98);
+            int bottom = panelTop + panelHeight - 68;
+            int index = Math.min(historyScroll, Math.max(0, rows.size() - 1));
+            for (int i = index; i < rows.size(); i++) {
+                HistoryRow row = rows.get(i);
+                int rowHeight = row.isHeader() ? 18 : 34;
+                if (y + rowHeight > bottom) break;
+                if (!row.isHeader() && row.entry().type().equalsIgnoreCase("МУТ")) {
+                    PunishmentHistory.Entry entry = row.entry();
                     addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
                         panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
                             MinecraftClient client = MinecraftClient.getInstance();
@@ -498,13 +544,15 @@ public final class PunishScreenMenu extends Screen {
                                 client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
                                 PunishmentHistory.remove(entry);
                                 historyScroll = Math.min(historyScroll,
-                                    Math.max(0, PunishmentHistory.entries().size() - historyVisibleCount()));
+                                    Math.max(0, historyRows().size() - historyVisibleCount()));
                                 confirmClear = false;
                                 init();
                             }
                         });
                 }
+                y += rowHeight;
             }
+        }
             addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ ИСТОРИЮ?" : "ОЧИСТИТЬ ИСТОРИЮ"),
                 panelLeft + 10, footerY - 25, 190, 19, b -> {
                     if (confirmClear) {
@@ -540,7 +588,7 @@ public final class PunishScreenMenu extends Screen {
             int next = Math.max(0, Math.min(maxScroll, searchScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != searchScroll) { searchScroll = next; init(); return true; }
         } else if (historyTab) {
-            int maxScroll = Math.max(0, PunishmentHistory.entries().size() - historyVisibleCount());
+            int maxScroll = Math.max(0, historyRows().size() - historyVisibleCount());
             int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != historyScroll) {
                 historyScroll = next;
@@ -704,35 +752,46 @@ public final class PunishScreenMenu extends Screen {
             }
         }
         if (historyTab) {
-            List<PunishmentHistory.Entry> history = PunishmentHistory.entries();
-            int start = historyScroll;
-            int visible = historyVisibleCount();
-            int end = Math.min(start + visible, history.size());
-            int contentTop = panelTop + (manualOpen ? 96 : 78);
+            List<HistoryRow> rows = historyRows();
+            int contentTop = panelTop + (manualOpen ? 120 : 98);
             int contentBottom = panelTop + panelHeight - 68;
             context.enableScissor(panelLeft + 8, contentTop, panelLeft + panelWidth - 8, contentBottom);
-            if (history.isEmpty()) {
-                context.drawCenteredTextWithShadow(textRenderer, "История отправленных наказаний пока пуста",
-                    width / 2, panelTop + 120, 0xFFEAF2FA);
+            if (rows.isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer,
+                    historySearch.isBlank() ? "История наказаний пока пуста" : "Наказание с таким номером не найдено",
+                    width / 2, contentTop + 10, 0xFFEAF2FA);
             } else {
-                for (int i = start; i < end; i++) {
-                    PunishmentHistory.Entry entry = history.get(i);
-                    int y = contentTop + (i - start) * 34;
-                    int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 30, 0xFF20252B);
-                    context.fill(left + 1, y + 1, right - 1, y + 29, 0xFFB9C7D6);
-                    context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF3D4854);
-                    context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
-                    String number = "№" + (history.size() - i);
-                    String first = "  " + entry.player() + "  ·  " + entry.type()
-                        + "  ·  " + entry.duration() + "  ·  " + entry.date();
-                    String second = "Причина: " + entry.rule();
-                    context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFFFFF);
-                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first,
-                        panelWidth - 132 - textRenderer.getWidth(number)),
-                        left + 9 + textRenderer.getWidth(number), y + 4, 0xFFFFFFFF);
-                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 132),
-                        left + 9, y + 16, 0xFFFFFFFF);
+                int y = contentTop;
+                for (int i = Math.min(historyScroll, rows.size() - 1); i < rows.size(); i++) {
+                    HistoryRow row = rows.get(i);
+                    if (row.isHeader()) {
+                        int h = 18;
+                        if (y + h > contentBottom) break;
+                        context.fill(panelLeft + 12, y + 7, panelLeft + panelWidth - 12, y + 9, 0xFF8A6B25);
+                        context.drawTextWithShadow(textRenderer, row.dateLabel(),
+                            panelLeft + 20, y, 0xFFE0B64C);
+                        y += h;
+                    } else {
+                        int h = 34;
+                        if (y + h > contentBottom) break;
+                        PunishmentHistory.Entry entry = row.entry();
+                        int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+                        context.fill(left, y, right, y + 30, 0xFF20252B);
+                        context.fill(left + 1, y + 1, right - 1, y + 29, 0xFFB9C7D6);
+                        context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF3D4854);
+                        context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
+                        String number = "№" + row.number();
+                        String first = "  " + entry.player() + "  ·  " + entry.type()
+                            + "  ·  " + entry.duration() + "  ·  " + entry.date();
+                        String second = "Причина: " + entry.rule();
+                        context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFFFFF);
+                        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first,
+                            panelWidth - 132 - textRenderer.getWidth(number)),
+                            left + 9 + textRenderer.getWidth(number), y + 4, 0xFFFFFFFF);
+                        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 132),
+                            left + 9, y + 16, 0xFFFFFFFF);
+                        y += h;
+                    }
                 }
             }
             context.disableScissor();
