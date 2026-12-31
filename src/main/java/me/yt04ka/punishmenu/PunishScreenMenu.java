@@ -137,8 +137,17 @@ public final class PunishScreenMenu extends Screen {
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
+    private int historyVisibleCount() {
+        int topOffset = manualOpen ? 96 : 78;
+        int availableHeight = panelHeight - topOffset - 68;
+        return Math.max(1, (availableHeight - 30) / 34 + 1);
+    }
+
     private int pageCount() {
-        if (historyTab) return Math.max(1, (PunishmentHistory.entries().size() + 5) / 6);
+        if (historyTab) {
+            int visible = historyVisibleCount();
+            return Math.max(1, (PunishmentHistory.entries().size() + visible - 1) / visible);
+        }
         if (otherTab) return Math.max(1, (playerRuleStats().size() + 6) / 7);
         int size = currentList().size();
         if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
@@ -472,8 +481,8 @@ public final class PunishScreenMenu extends Screen {
         }
         if (historyTab) {
             List<PunishmentHistory.Entry> records = PunishmentHistory.entries();
-            int visible = Math.min(6, records.size());
-            int maxScroll = Math.max(0, records.size() - 6);
+            int visible = Math.min(historyVisibleCount(), records.size());
+            int maxScroll = Math.max(0, records.size() - historyVisibleCount());
             historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
             int first = historyScroll;
             for (int i = first; i < Math.min(first + visible, records.size()); i++) {
@@ -485,11 +494,7 @@ public final class PunishScreenMenu extends Screen {
                             MinecraftClient client = MinecraftClient.getInstance();
                             if (client.getNetworkHandler() != null) {
                                 client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
-                                if (client.player != null) {
-                                    client.player.sendMessage(Text.literal(
-                                        "Команда /unmute отправлена. Запись оставлена до проверки результата на сервере.")
-                                        .formatted(Formatting.YELLOW), false);
-                                }
+
                             }
                         });
                 }
@@ -529,7 +534,7 @@ public final class PunishScreenMenu extends Screen {
             int next = Math.max(0, Math.min(maxScroll, searchScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != searchScroll) { searchScroll = next; init(); return true; }
         } else if (historyTab) {
-            int maxScroll = Math.max(0, PunishmentHistory.entries().size() - 6);
+            int maxScroll = Math.max(0, PunishmentHistory.entries().size() - historyVisibleCount());
             int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != historyScroll) {
                 historyScroll = next;
@@ -592,20 +597,6 @@ public final class PunishScreenMenu extends Screen {
         PunishmentHistory.add(target, banTab ? "БАН" : "МУТ", punishment.label(), punishment.duration());
         if (!banTab) {
             MuteHistory.add(target, punishment.duration(), punishment.reason());
-            if (MuteNoticeSettings.isEnabled()) {
-                Text unmute = Text.literal("РАЗМУТИТЬ")
-                    .styled(style -> style.withColor(Formatting.GREEN).withBold(true)
-                        .withUnderline(true)
-                        .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, "/unmute " + target))
-                        .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
-                            Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
-                Text notice = Text.literal(" Игрок ")
-                    .formatted(Formatting.WHITE)
-                    .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
-                    .append(Text.literal(" — команда отправлена. ").formatted(Formatting.WHITE))
-                    .append(unmute);
-                client.player.sendMessage(notice, false);
-            }
         }
         close();
     }
@@ -656,7 +647,9 @@ public final class PunishScreenMenu extends Screen {
             int sy = panelTop + 19 + (i % 2 == 0 ? 0 : 2);
             context.fill(sx, sy, sx + 2, sy + 2, 0xFFEAF6FF);
         }
-        context.drawCenteredTextWithShadow(textRenderer, "❄  OREMINE  /  ЗИМНЯЯ МОДЕРАЦИЯ  ❄", width / 2, panelTop + 9, 0xFFFFFFFF);
+        if (!historyTab) {
+            context.drawCenteredTextWithShadow(textRenderer, "❄  OREMINE  /  ЗИМНЯЯ МОДЕРАЦИЯ  ❄", width / 2, panelTop + 9, 0xFFFFFFFF);
+        }
         context.drawCenteredTextWithShadow(textRenderer, manualOpen
             ? (target.isBlank() ? "Выберите игрока для наказания" : "Наказание игрока: " + target)
             : "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFFFFFFF);
@@ -694,14 +687,18 @@ public final class PunishScreenMenu extends Screen {
         if (historyTab) {
             List<PunishmentHistory.Entry> history = PunishmentHistory.entries();
             int start = historyScroll;
-            int end = Math.min(start + 5, history.size());
+            int visible = historyVisibleCount();
+            int end = Math.min(start + visible, history.size());
+            int contentTop = panelTop + (manualOpen ? 96 : 78);
+            int contentBottom = panelTop + panelHeight - 68;
+            context.enableScissor(panelLeft + 8, contentTop, panelLeft + panelWidth - 8, contentBottom);
             if (history.isEmpty()) {
                 context.drawCenteredTextWithShadow(textRenderer, "История отправленных наказаний пока пуста",
                     width / 2, panelTop + 120, 0xFFEAF2FA);
             } else {
                 for (int i = start; i < end; i++) {
                     PunishmentHistory.Entry entry = history.get(i);
-                    int y = panelTop + (manualOpen ? 96 : 78) + (i - start) * 34;
+                    int y = contentTop + (i - start) * 34;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
                     context.fill(left, y, right, y + 30, 0xFF20252B);
                     context.fill(left + 1, y + 1, right - 1, y + 29, 0xFFB9C7D6);
@@ -719,6 +716,7 @@ public final class PunishScreenMenu extends Screen {
                         left + 9, y + 16, 0xFFFFFFFF);
                 }
             }
+            context.disableScissor();
         }
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
             context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF20252B);
@@ -734,7 +732,9 @@ public final class PunishScreenMenu extends Screen {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
-                int color = hovered || outline.selected() ? 0xFFFFFFFF : 0xFFEAF6FF;
+                int color = outline.favorite() && !hovered && !outline.selected()
+                    ? 0xFFFFD84D
+                    : (hovered || outline.selected() ? 0xFFFFFFFF : 0xFFEAF6FF);
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
