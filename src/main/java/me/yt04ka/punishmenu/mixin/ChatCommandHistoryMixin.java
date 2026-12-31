@@ -11,25 +11,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChatScreen.class)
 public abstract class ChatCommandHistoryMixin {
-    @Inject(method = "sendMessage", at = @At("HEAD"))
+    @Inject(method = "sendMessage", at = @At("RETURN"))
     private void punishmenu$recordManualPunishment(String chatText, boolean addToHistory, CallbackInfo ci) {
         if (chatText == null) return;
         String command = chatText.trim();
         if (command.startsWith("/")) command = command.substring(1);
         String[] parts = command.split("\\s+", 4);
-        if (parts.length < 3) return;
+        if (parts.length < 2) return;
 
         String root = parts[0].toLowerCase(Locale.ROOT);
-        if (!root.equals("mute") && !root.equals("tempmute") && !root.equals("tempban")) return;
+        boolean permanentBan = root.equals("ban");
+        boolean timedBan = root.equals("tempban");
+        boolean mute = root.equals("mute") || root.equals("tempmute");
+        if (!permanentBan && !timedBan && !mute) return;
+        if ((timedBan || mute) && parts.length < 3) return;
+
         String target = parts[1];
-        String duration = parts[2];
-        int reasonStart = command.indexOf(duration, command.indexOf(target) + target.length()) + duration.length();
-        String reason = reasonStart >= duration.length() ? command.substring(reasonStart).trim() : "";
+        String duration = permanentBan ? "Навсегда" : parts[2];
+        String reason;
+        if (permanentBan) {
+            reason = parts.length >= 3 ? parts[2].trim() : "";
+        } else {
+            reason = parts.length >= 4 ? parts[3].trim() : "";
+        }
         if (reason.isBlank()) reason = "Без причины";
 
-        boolean ban = root.equals("tempban");
-        String type = ban ? "БАН" : "МУТ";
-        PunishmentHistory.add(target, type, reason, duration);
+        boolean ban = permanentBan || timedBan;
+        PunishmentHistory.add(target, ban ? "БАН" : "МУТ", reason, duration);
         if (!ban) MuteHistory.add(target, duration, reason);
     }
 }
