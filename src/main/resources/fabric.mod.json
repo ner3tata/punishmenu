@@ -4,9 +4,9 @@
   "version": "${version}",
   "name": "PunishMenu",
   "description": "GUI for OreMine staff punishments",
-  "authors": ["Ganz__"],
+  "authors": ["yt04ka"],
   "environment": "client",
-  "entrypoints": { "client": ["me.ganz__.punishmenu.PunishMenu"] },
+  "entrypoints": { "client": ["me.yt04ka.punishmenu.PunishMenu"] },
   "mixins": ["punishmenu.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",
