@@ -138,7 +138,7 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int pageCount() {
-        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
+        if (historyTab) return Math.max(1, (PunishmentHistory.entries().size() + 5) / 6);
         if (otherTab) return Math.max(1, (playerRuleStats().size() + 6) / 7);
         int size = currentList().size();
         if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
@@ -471,30 +471,33 @@ public final class PunishScreenMenu extends Screen {
                 });
         }
         if (historyTab) {
-            List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
-            int visible = Math.min(6, muteRecords.size());
-            int maxScroll = Math.max(0, muteRecords.size() - 6);
+            List<PunishmentHistory.Entry> records = PunishmentHistory.entries();
+            int visible = Math.min(6, records.size());
+            int maxScroll = Math.max(0, records.size() - 6);
             historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
             int first = historyScroll;
-            for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
-                MuteHistory.Entry entry = muteRecords.get(i);
-                int y = panelTop + (manualOpen ? 96 : 78) + (i - first) * 34;
-                addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
-                    panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
-                        MinecraftClient client = MinecraftClient.getInstance();
-                        if (client.getNetworkHandler() != null) {
-                            client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
-                            MuteHistory.remove(entry);
-                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 6));
-                            confirmClear = false;
-                            init();
-                        }
-                    });
+            for (int i = first; i < Math.min(first + visible, records.size()); i++) {
+                PunishmentHistory.Entry entry = records.get(i);
+                if (entry.type().equalsIgnoreCase("МУТ")) {
+                    int y = panelTop + (manualOpen ? 96 : 78) + (i - first) * 34;
+                    addDangerButton(Text.literal("/UNMUTE").formatted(Formatting.WHITE, Formatting.BOLD),
+                        panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
+                            MinecraftClient client = MinecraftClient.getInstance();
+                            if (client.getNetworkHandler() != null) {
+                                client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
+                                if (client.player != null) {
+                                    client.player.sendMessage(Text.literal(
+                                        "Команда /unmute отправлена. Запись оставлена до проверки результата на сервере.")
+                                        .formatted(Formatting.YELLOW), false);
+                                }
+                            }
+                        });
+                }
             }
             addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ ИСТОРИЮ?" : "ОЧИСТИТЬ ИСТОРИЮ"),
                 panelLeft + 10, footerY - 25, 190, 19, b -> {
                     if (confirmClear) {
-                        MuteHistory.clear();
+                        PunishmentHistory.clearAll();
                         historyScroll = 0;
                         page = 0;
                         confirmClear = false;
@@ -526,7 +529,7 @@ public final class PunishScreenMenu extends Screen {
             int next = Math.max(0, Math.min(maxScroll, searchScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != searchScroll) { searchScroll = next; init(); return true; }
         } else if (historyTab) {
-            int maxScroll = Math.max(0, MuteHistory.entries().size() - 6);
+            int maxScroll = Math.max(0, PunishmentHistory.entries().size() - 6);
             int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
             if (next != historyScroll) {
                 historyScroll = next;
@@ -599,7 +602,7 @@ public final class PunishScreenMenu extends Screen {
                 Text notice = Text.literal(" Игрок ")
                     .formatted(Formatting.WHITE)
                     .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
-                    .append(Text.literal(" успешно наказан! ").formatted(Formatting.WHITE))
+                    .append(Text.literal(" — команда отправлена. ").formatted(Formatting.WHITE))
                     .append(unmute);
                 client.player.sendMessage(notice, false);
             }
@@ -659,7 +662,7 @@ public final class PunishScreenMenu extends Screen {
             : "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFFFFFFF);
         String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПОИСК НАРУШЕНИЙ" : (banTab ? "БАНЫ" : "МУТЫ"));
         context.drawCenteredTextWithShadow(textRenderer, "❄ " + sectionName + " ❄"
-            + (historyTab ? "   /   ЗАПИСЕЙ: " + MuteHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
+            + (historyTab ? "   /   ЗАПИСЕЙ: " + PunishmentHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
             width / 2, panelTop + panelHeight - 14, 0xFFFFFFFF);
         if (otherTab) {
             List<PunishmentHistory.RuleStat> stats = playerRuleStats();
@@ -689,15 +692,15 @@ public final class PunishScreenMenu extends Screen {
             }
         }
         if (historyTab) {
-            List<MuteHistory.Entry> history = MuteHistory.entries();
+            List<PunishmentHistory.Entry> history = PunishmentHistory.entries();
             int start = historyScroll;
             int end = Math.min(start + 5, history.size());
             if (history.isEmpty()) {
-                context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
+                context.drawCenteredTextWithShadow(textRenderer, "История отправленных наказаний пока пуста",
                     width / 2, panelTop + 120, 0xFFEAF2FA);
             } else {
                 for (int i = start; i < end; i++) {
-                    MuteHistory.Entry entry = history.get(i);
+                    PunishmentHistory.Entry entry = history.get(i);
                     int y = panelTop + (manualOpen ? 96 : 78) + (i - start) * 34;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
                     context.fill(left, y, right, y + 30, 0xFF20252B);
@@ -705,8 +708,9 @@ public final class PunishScreenMenu extends Screen {
                     context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF3D4854);
                     context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
                     String number = "№" + (history.size() - i);
-                    String first = "  " + entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
-                    String second = "Причина: " + entry.reason();
+                    String first = "  " + entry.player() + "  ·  " + entry.type()
+                        + "  ·  " + entry.duration() + "  ·  " + entry.date();
+                    String second = "Причина: " + entry.rule();
                     context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFFFFF);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first,
                         panelWidth - 132 - textRenderer.getWidth(number)),

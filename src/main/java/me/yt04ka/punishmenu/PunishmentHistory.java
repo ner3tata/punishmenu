@@ -35,6 +35,19 @@ public final class PunishmentHistory {
 
     public record RuleStat(String rule, int count, String type) {}
 
+    /** Snapshot of all locally sent punishment commands. */
+    public static synchronized List<Entry> entries() {
+        load();
+        return Collections.unmodifiableList(new ArrayList<>(ENTRIES));
+    }
+
+    public static synchronized void clearAll() {
+        load();
+        ENTRIES.clear();
+        MuteHistory.clear();
+        save();
+    }
+
     public static synchronized List<Entry> forPlayer(String player) {
         load();
         List<Entry> result = new ArrayList<>();
@@ -66,7 +79,9 @@ public final class PunishmentHistory {
     public static synchronized void clearPlayer(String player) {
         if (player == null || player.isBlank()) return;
         load();
-        ENTRIES.removeIf(entry -> entry.player().equalsIgnoreCase(player.trim()));
+        String normalized = player.trim();
+        ENTRIES.removeIf(entry -> entry.player().equalsIgnoreCase(normalized));
+        MuteHistory.removePlayer(normalized);
         save();
     }
 
@@ -91,8 +106,9 @@ public final class PunishmentHistory {
                         // Skip malformed records.
                     }
                 }
-            } catch (IOException ignored) {
-                // Keep the menu usable if local history is unavailable.
+            } catch (IOException exception) {
+                System.getLogger(PunishmentHistory.class.getName()).log(
+                    System.Logger.Level.WARNING, "Could not read local punishment history from " + FILE, exception);
             }
             return;
         }
@@ -115,8 +131,9 @@ public final class PunishmentHistory {
                     + encode(entry.duration()));
             }
             Files.write(FILE, lines, StandardCharsets.UTF_8);
-        } catch (IOException ignored) {
-            // Local tracking must never interrupt a punishment command.
+        } catch (IOException exception) {
+            System.getLogger(PunishmentHistory.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not save local punishment history to " + FILE, exception);
         }
     }
 

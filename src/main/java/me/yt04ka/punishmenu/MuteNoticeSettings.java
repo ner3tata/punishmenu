@@ -32,8 +32,9 @@ public final class MuteNoticeSettings {
         if (!Files.exists(FILE)) return;
         try {
             enabled = Boolean.parseBoolean(Files.readString(FILE, StandardCharsets.UTF_8).trim());
-        } catch (IOException ignored) {
-            // Keep the default setting if the config cannot be read.
+        } catch (IOException exception) {
+            System.getLogger(MuteNoticeSettings.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not read notification settings from " + FILE, exception);
         }
     }
 
@@ -41,8 +42,9 @@ public final class MuteNoticeSettings {
         try {
             Files.createDirectories(FILE.getParent());
             Files.writeString(FILE, Boolean.toString(enabled), StandardCharsets.UTF_8);
-        } catch (IOException ignored) {
-            // The notification setting is optional.
+        } catch (IOException exception) {
+            System.getLogger(MuteNoticeSettings.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not save notification settings to " + FILE, exception);
         }
     }
 }
