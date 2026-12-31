@@ -491,12 +491,16 @@ public final class PunishScreenMenu extends Screen {
                 PunishmentHistory.Entry entry = records.get(i);
                 if (entry.type().equalsIgnoreCase("МУТ")) {
                     int y = panelTop + (manualOpen ? 96 : 78) + (i - first) * 34;
-                    addDangerButton(Text.literal("/UNMUTE").formatted(Formatting.WHITE, Formatting.BOLD),
+                    addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
                         panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
                             MinecraftClient client = MinecraftClient.getInstance();
                             if (client.getNetworkHandler() != null) {
                                 client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
-
+                                PunishmentHistory.remove(entry);
+                                historyScroll = Math.min(historyScroll,
+                                    Math.max(0, PunishmentHistory.entries().size() - historyVisibleCount()));
+                                confirmClear = false;
+                                init();
                             }
                         });
                 }
