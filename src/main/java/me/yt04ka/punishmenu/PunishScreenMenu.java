@@ -558,6 +558,7 @@ public final class PunishScreenMenu extends Screen {
                 y += rowHeight;
             }
         }
+        if (historyTab) {
             addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ ИСТОРИЮ?" : "ОЧИСТИТЬ ИСТОРИЮ"),
                 panelLeft + 10, footerY - 25, 190, 19, b -> {
                     if (confirmClear) {
