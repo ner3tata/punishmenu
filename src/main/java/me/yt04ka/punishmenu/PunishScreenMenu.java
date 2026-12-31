@@ -478,7 +478,7 @@ public final class PunishScreenMenu extends Screen {
             int first = historyScroll;
             for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
                 MuteHistory.Entry entry = muteRecords.get(i);
-                int y = panelTop + 78 + (i - first) * 34;
+                int y = panelTop + (manualOpen ? 96 : 78) + (i - first) * 34;
                 addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
                     panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
                         MinecraftClient client = MinecraftClient.getInstance();
