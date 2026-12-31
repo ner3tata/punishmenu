@@ -12,11 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChatHud.class)
 public abstract class StaffChatCaptureMixin {
-    @Inject(method = "addMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"))
-    private void punishmenu$captureSimple(Text message, CallbackInfo ci) {
-        StaffChatOverlay.accept(message);
-    }
-
     @Inject(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V", at = @At("HEAD"))
     private void punishmenu$captureSigned(Text message, MessageSignatureData signature,
                                           MessageIndicator indicator, CallbackInfo ci) {
