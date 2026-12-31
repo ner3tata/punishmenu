@@ -456,19 +456,19 @@ public final class PunishScreenMenu extends Screen {
             });
             addDrawableChild(searchField);
 
-            if (!searchNick.isBlank()) {
-                addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
-                    panelLeft + 170, footerY - 25, 126, 19, b -> {
-                        if (confirmClear) {
-                            PunishmentHistory.clearPlayer(searchNick.trim());
-                            searchScroll = 0;
-                            confirmClear = false;
-                        } else {
-                            confirmClear = true;
-                        }
-                        init();
-                    });
-            }
+            // Keep the clear control present whenever the player-search tab is open.
+            addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
+                panelLeft + 170, footerY - 25, 126, 19, b -> {
+                    if (searchNick.isBlank()) return;
+                    if (confirmClear) {
+                        PunishmentHistory.clearPlayer(searchNick.trim());
+                        searchScroll = 0;
+                        confirmClear = false;
+                    } else {
+                        confirmClear = true;
+                    }
+                    init();
+                });
         }
         if (historyTab) {
             List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
@@ -630,9 +630,12 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF8A9BAD);
         context.fill(panelLeft + 4, panelTop + 12, panelLeft + panelWidth - 4, panelTop + 13, 0xFFB9C7D6);
         context.fill(panelLeft + panelWidth / 2 - 42, panelTop + 15, panelLeft + panelWidth / 2 + 42, panelTop + 16, 0xFFDAE5F0);
-        context.fill(panelLeft + 4, panelTop + 68, panelLeft + panelWidth - 4, panelTop + 70, 0xFFDAE5F0);
-        context.fill(panelLeft + 10, panelTop + 72, panelLeft + panelWidth - 10, panelTop + 73, 0xFFB9C7D6);
-        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF8A9BAD);
+        int tabDividerY = panelTop + (manualOpen ? 89 : 68);
+        context.fill(panelLeft + 4, tabDividerY, panelLeft + panelWidth - 4, tabDividerY + 2, 0xFFDAE5F0);
+        context.fill(panelLeft + 10, tabDividerY + 4, panelLeft + panelWidth - 10, tabDividerY + 5, 0xFFB9C7D6);
+        if (!manualOpen) {
+            context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF8A9BAD);
+        }
         context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFFDAE5F0);
         context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFFDAE5F0);
         context.fill(panelLeft + 6, panelTop + 73, panelLeft + 8, panelTop + panelHeight - 40, 0xFFB9D7EE);
