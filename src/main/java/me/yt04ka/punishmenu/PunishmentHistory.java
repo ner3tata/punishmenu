@@ -44,6 +44,7 @@ public final class PunishmentHistory {
     public static synchronized void clearAll() {
         load();
         ENTRIES.clear();
+        MuteHistory.clear();
         save();
     }
 
