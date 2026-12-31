@@ -26,6 +26,11 @@ public final class StaffChatOverlay {
 
     private StaffChatOverlay() {}
 
+    /** Clear messages when leaving a server to avoid showing another server's chat. */
+    public static void clear() {
+        MESSAGES.clear();
+    }
+
     public static void accept(Text message) {
         if (message == null) return;
         String raw = message.getString().replaceAll("\\s+", " ").trim();
@@ -51,7 +56,7 @@ public final class StaffChatOverlay {
         String body = raw.substring(arrow + 1).trim();
         if (body.isEmpty()) return;
         String line = player + ": " + body;
-        if (!MESSAGES.isEmpty() && MESSAGES.peekLast().equals(line)) return;
+        // Repeated identical messages are valid; do not deduplicate consecutive chat lines.
         MESSAGES.addLast(line);
         while (MESSAGES.size() > MAX_MESSAGES) MESSAGES.removeFirst();
     }
