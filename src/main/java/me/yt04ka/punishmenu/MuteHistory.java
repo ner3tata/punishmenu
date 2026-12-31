@@ -41,11 +41,12 @@ public final class MuteHistory {
         save();
     }
 
-    /** Removes the exact local history entry after an unmute command is sent. */
-    public static synchronized void remove(Entry entry) {
-        if (entry == null) return;
+    /** Removes all local mute records for a player when their history is explicitly cleared. */
+    public static synchronized void removePlayer(String player) {
+        if (player == null || player.isBlank()) return;
         load();
-        ENTRIES.remove(entry);
+        String normalized = player.trim();
+        ENTRIES.removeIf(entry -> entry.player().equalsIgnoreCase(normalized));
         save();
     }
 
@@ -70,8 +71,9 @@ public final class MuteHistory {
                     // Ignore a malformed history row and continue loading the rest.
                 }
             }
-        } catch (IOException ignored) {
-            // The menu remains usable even if local history cannot be read.
+        } catch (IOException exception) {
+            System.getLogger(MuteHistory.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not read local mute history from " + FILE, exception);
         }
     }
 
@@ -84,8 +86,9 @@ public final class MuteHistory {
                     + encode(entry.duration()) + "|" + encode(entry.reason()));
             }
             Files.write(FILE, lines, StandardCharsets.UTF_8);
-        } catch (IOException ignored) {
-            // A failed local write must not prevent the moderation command from being sent.
+        } catch (IOException exception) {
+            System.getLogger(MuteHistory.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not save local mute history to " + FILE, exception);
         }
     }
 
