@@ -29,6 +29,9 @@ public final class PunishMenu implements ClientModInitializer {
                     double mouseX = client.mouse.getX() * scaleX;
                     double mouseY = client.mouse.getY() * scaleY;
                     target = ChatTargetResolver.getHoveredPlayer(client, mouseX, mouseY);
+                    // In chat, the binding is only for a hovered player name.
+                    // This avoids opening the menu while the user is typing.
+                    if (target == null) continue;
                 }
                 client.setScreen(target == null ? new PunishScreenMenu() : new PunishScreenMenu(target));
             }
