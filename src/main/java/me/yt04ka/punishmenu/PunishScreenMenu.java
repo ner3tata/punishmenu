@@ -152,7 +152,7 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int rowY(int row) {
-        return panelTop + (manualOpen ? 98 : 76) + row * rowPitch;
+        return panelTop + (manualOpen ? (otherTab ? 116 : 98) : 76) + row * rowPitch;
     }
 
     private int colX(int col) {
@@ -170,14 +170,14 @@ public final class PunishScreenMenu extends Screen {
         @Override
         protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            context.fill(x, y, x + w, y + h, 0xFF17191A);
-            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, danger ? 0xFF792D27 : 0xFF76502D);
-            int shade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF514333 : 0xFF493A2B;
+            context.fill(x, y, x + w, y + h, 0xFF20252B);
+            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, danger ? 0xFF792D27 : 0xFFB9C7D6);
+            int shade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF9EADBC : 0xFF8998A8;
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
-                danger ? (isHovered() ? 0xFFB9473B : 0xFF85342C) : (isHovered() ? 0xFFB77A3E : shade));
-            context.fill(x + 3, y + 3, x + w - 3, y + 4, danger ? 0xFFE18A70 : 0xFFCAA36A);
-            context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, danger ? 0xFF4A211D : 0xFF30271F);
-            context.fill(x + 4, y + 5, x + 6, y + 7, danger ? 0xFFFFB29A : 0xFFD0A66B);
+                danger ? (isHovered() ? 0xFFB9473B : 0xFF85342C) : (isHovered() ? 0xFFDCE6F0 : shade));
+            context.fill(x + 3, y + 3, x + w - 3, y + 4, danger ? 0xFFE18A70 : 0xFFEAF2FA);
+            context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, danger ? 0xFF4A211D : 0xFF667687);
+            context.fill(x + 4, y + 5, x + 6, y + 7, danger ? 0xFFFFB29A : 0xFFF4FAFF);
             context.fill(x + w - 6, y + 5, x + w - 4, y + 7, danger ? 0xFFC85A4D : 0xFF8A6944);
             context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
             Text message = getMessage();
@@ -363,9 +363,9 @@ public final class PunishScreenMenu extends Screen {
         int tabW = (panelWidth - 20 - tabGap) / 2;
         int tabX0 = panelLeft + 10;
         Text muteText = Text.literal(!banTab && !historyTab && !otherTab ? "✓ МУТЫ" : "МУТЫ")
-            .formatted(!banTab && !historyTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+            .formatted(!banTab && !historyTab && !otherTab ? Formatting.WHITE : Formatting.WHITE, Formatting.BOLD);
         Text banText = Text.literal(banTab && !otherTab ? "✓ БАНЫ" : "БАНЫ")
-            .formatted(banTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+            .formatted(banTab && !otherTab ? Formatting.WHITE : Formatting.WHITE, Formatting.BOLD);
         addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab && !otherTab, b -> {
             banTab = false; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
         });
@@ -404,7 +404,7 @@ public final class PunishScreenMenu extends Screen {
                 addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x, y, columnWidth - starWidth, buttonHeight, false, favorite, b -> punish(punishment));
             }
-            addMenuButton(Text.literal(favorite ? "★" : "☆").formatted(Formatting.GOLD),
+            addMenuButton(Text.literal(favorite ? "★" : "☆").formatted(Formatting.WHITE),
                 x + columnWidth - starWidth, y, starWidth, buttonHeight, false, favorite, b -> toggleFavorite(punishment));
         }
 
@@ -444,7 +444,7 @@ public final class PunishScreenMenu extends Screen {
                 });
         }
         if (otherTab) {
-            searchField = new TextFieldWidget(textRenderer, panelLeft + 12, panelTop + 79,
+            searchField = new TextFieldWidget(textRenderer, panelLeft + 12, panelTop + 91,
                 panelWidth - 24, 20, Text.literal("Ник игрока"));
             searchField.setMaxLength(16);
             searchField.setText(searchNick);
@@ -597,9 +597,9 @@ public final class PunishScreenMenu extends Screen {
                         .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
                             Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
                 Text notice = Text.literal(" Игрок ")
-                    .formatted(Formatting.GOLD)
+                    .formatted(Formatting.WHITE)
                     .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
-                    .append(Text.literal(" успешно наказан! ").formatted(Formatting.GOLD))
+                    .append(Text.literal(" успешно наказан! ").formatted(Formatting.WHITE))
                     .append(unmute);
                 client.player.sendMessage(notice, false);
             }
@@ -609,12 +609,12 @@ public final class PunishScreenMenu extends Screen {
 
     private void drawInfoRow(DrawContext context, int y, String first, String second) {
         int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
-        context.fill(left, y, right, y + 28, 0xFF17191A);
-        context.fill(left + 1, y + 1, right - 1, y + 27, 0xFF76502D);
-        context.fill(left + 3, y + 3, right - 3, y + 25, 0xFF39332B);
+        context.fill(left, y, right, y + 28, 0xFF20252B);
+        context.fill(left + 1, y + 1, right - 1, y + 27, 0xFFB9C7D6);
+        context.fill(left + 3, y + 3, right - 3, y + 25, 0xFF3D4854);
         context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
         context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
-            left + 9, y + 4, 0xFFE0B879);
+            left + 9, y + 4, 0xFFFFFFFF);
         context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
             left + 9, y + 16, 0xFFFFFFFF);
     }
@@ -623,59 +623,59 @@ public final class PunishScreenMenu extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
         // Industrial Create-inspired control console: dark steel, copper and aged brass.
-        context.fill(panelLeft - 3, panelTop - 3, panelLeft + panelWidth + 3, panelTop + panelHeight + 3, 0xFF111314);
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF292725);
-        context.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelTop + panelHeight - 2, 0xFF39332B);
+        context.fill(panelLeft - 3, panelTop - 3, panelLeft + panelWidth + 3, panelTop + panelHeight + 3, 0xFF101820);
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF202832);
+        context.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelTop + panelHeight - 2, 0xFF3D4854);
         context.fill(panelLeft + 4, panelTop + 4, panelLeft + panelWidth - 4, panelTop + 6, 0xFFB9854D);
-        context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF5C4029);
-        context.fill(panelLeft + 4, panelTop + 12, panelLeft + panelWidth - 4, panelTop + 13, 0xFF51483B);
-        context.fill(panelLeft + panelWidth / 2 - 42, panelTop + 15, panelLeft + panelWidth / 2 + 42, panelTop + 16, 0xFF987044);
-        context.fill(panelLeft + 4, panelTop + 68, panelLeft + panelWidth - 4, panelTop + 70, 0xFF987044);
-        context.fill(panelLeft + 10, panelTop + 72, panelLeft + panelWidth - 10, panelTop + 73, 0xFF51483B);
-        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF5C4029);
-        context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFF987044);
-        context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFF987044);
-        context.fill(panelLeft + 6, panelTop + 73, panelLeft + 8, panelTop + panelHeight - 40, 0xFF5C7777);
-        context.fill(panelLeft + panelWidth - 8, panelTop + 73, panelLeft + panelWidth - 6, panelTop + panelHeight - 40, 0xFF5C7777);
-        context.fill(panelLeft + panelWidth - 4, panelTop + 4, panelLeft + panelWidth - 2, panelTop + panelHeight - 4, 0xFF987044);
+        context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF8A9BAD);
+        context.fill(panelLeft + 4, panelTop + 12, panelLeft + panelWidth - 4, panelTop + 13, 0xFFB9C7D6);
+        context.fill(panelLeft + panelWidth / 2 - 42, panelTop + 15, panelLeft + panelWidth / 2 + 42, panelTop + 16, 0xFFDAE5F0);
+        context.fill(panelLeft + 4, panelTop + 68, panelLeft + panelWidth - 4, panelTop + 70, 0xFFDAE5F0);
+        context.fill(panelLeft + 10, panelTop + 72, panelLeft + panelWidth - 10, panelTop + 73, 0xFFB9C7D6);
+        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF8A9BAD);
+        context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFFDAE5F0);
+        context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFFDAE5F0);
+        context.fill(panelLeft + 6, panelTop + 73, panelLeft + 8, panelTop + panelHeight - 40, 0xFFB9D7EE);
+        context.fill(panelLeft + panelWidth - 8, panelTop + 73, panelLeft + panelWidth - 6, panelTop + panelHeight - 40, 0xFFB9D7EE);
+        context.fill(panelLeft + panelWidth - 4, panelTop + 4, panelLeft + panelWidth - 2, panelTop + panelHeight - 4, 0xFFDAE5F0);
         // Corner rivets and small industrial markings.
-        int rivet = 0xFFD0A66B;
+        int rivet = 0xFFF4FAFF;
         context.fill(panelLeft + 8, panelTop + 10, panelLeft + 12, panelTop + 14, rivet);
         context.fill(panelLeft + panelWidth - 12, panelTop + 10, panelLeft + panelWidth - 8, panelTop + 14, rivet);
         context.fill(panelLeft + 8, panelTop + panelHeight - 14, panelLeft + 12, panelTop + panelHeight - 10, rivet);
         context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
-        context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
+        context.drawCenteredTextWithShadow(textRenderer, "❄  OREMINE  /  ЗИМНЯЯ МОДЕРАЦИЯ  ❄", width / 2, panelTop + 9, 0xFFE0BD86);
         context.drawCenteredTextWithShadow(textRenderer, manualOpen
             ? (target.isBlank() ? "Выберите игрока для наказания" : "Наказание игрока: " + target)
-            : "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
+            : "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFFFFFFF);
         String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПОИСК НАРУШЕНИЙ" : (banTab ? "БАНЫ" : "МУТЫ"));
-        context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName
+        context.drawCenteredTextWithShadow(textRenderer, "❄ " + sectionName + " ❄"
             + (historyTab ? "   /   ЗАПИСЕЙ: " + MuteHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
-            width / 2, panelTop + panelHeight - 14, 0xFFD5B17C);
+            width / 2, panelTop + panelHeight - 14, 0xFFFFFFFF);
         if (otherTab) {
             List<PunishmentHistory.RuleStat> stats = playerRuleStats();
             if (searchNick.isBlank()) {
                 context.drawCenteredTextWithShadow(textRenderer, "Введите ник, чтобы посмотреть нарушения",
-                    width / 2, panelTop + 145, 0xFFBBBBBB);
+                    width / 2, panelTop + 145, 0xFFEAF2FA);
             } else if (stats.isEmpty()) {
                 context.drawCenteredTextWithShadow(textRenderer, "Для игрока " + searchNick + " записей нет",
-                    width / 2, panelTop + 145, 0xFFBBBBBB);
+                    width / 2, panelTop + 145, 0xFFEAF2FA);
             } else {
                 int start = Math.min(searchScroll, Math.max(0, stats.size() - 7));
                 int end = Math.min(start + 7, stats.size());
                 for (int i = start; i < end; i++) {
                     PunishmentHistory.RuleStat stat = stats.get(i);
-                    int y = panelTop + 108 + (i - start) * 29;
+                    int y = panelTop + 126 + (i - start) * 29;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 25, 0xFF17191A);
-                    context.fill(left + 1, y + 1, right - 1, y + 24, 0xFF76502D);
-                    context.fill(left + 3, y + 3, right - 3, y + 22, 0xFF39332B);
+                    context.fill(left, y, right, y + 25, 0xFF20252B);
+                    context.fill(left + 1, y + 1, right - 1, y + 24, 0xFFB9C7D6);
+                    context.fill(left + 3, y + 3, right - 3, y + 22, 0xFF3D4854);
                     context.drawTextWithShadow(textRenderer,
                         textRenderer.trimToWidth(stat.rule(), panelWidth - 92),
-                        left + 9, y + 8, 0xFFE0B879);
+                        left + 9, y + 8, 0xFFFFFFFF);
                     String count = "x" + stat.count();
                     context.drawTextWithShadow(textRenderer, count,
-                        right - 12 - textRenderer.getWidth(count), y + 8, 0xFFFFC45C);
+                        right - 12 - textRenderer.getWidth(count), y + 8, 0xFFFFFFFF);
                 }
             }
         }
@@ -685,31 +685,31 @@ public final class PunishScreenMenu extends Screen {
             int end = Math.min(start + 6, history.size());
             if (history.isEmpty()) {
                 context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
-                    width / 2, panelTop + 120, 0xFFBBBBBB);
+                    width / 2, panelTop + 120, 0xFFEAF2FA);
             } else {
                 for (int i = start; i < end; i++) {
                     MuteHistory.Entry entry = history.get(i);
                     int y = panelTop + 78 + (i - start) * 34;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
-                    context.fill(left, y, right, y + 30, 0xFF17191A);
-                    context.fill(left + 1, y + 1, right - 1, y + 29, 0xFF76502D);
-                    context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF39332B);
+                    context.fill(left, y, right, y + 30, 0xFF20252B);
+                    context.fill(left + 1, y + 1, right - 1, y + 29, 0xFFB9C7D6);
+                    context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF3D4854);
                     context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
                     String number = "№" + (history.size() - i);
                     String first = "  " + entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
                     String second = "Причина: " + entry.reason();
-                    context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFC45C);
+                    context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFFFFF);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first,
                         panelWidth - 132 - textRenderer.getWidth(number)),
-                        left + 9 + textRenderer.getWidth(number), y + 4, 0xFFE0B879);
+                        left + 9 + textRenderer.getWidth(number), y + 4, 0xFFFFFFFF);
                     context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 132),
                         left + 9, y + 16, 0xFFFFFFFF);
                 }
             }
         }
         if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
-            context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF17191A);
-            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF76502D);
+            context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF20252B);
+            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFFB9C7D6);
             context.fill(popupX + 2, popupY + 2, popupX + popupWidth - 2, popupY + popupHeight - 2, 0xFF302A23);
         }
         super.render(context, mouseX, mouseY, delta);
@@ -719,7 +719,7 @@ public final class PunishScreenMenu extends Screen {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
-                int color = hovered || outline.selected() ? 0xFFE5B66F : 0xFFFFD54A;
+                int color = hovered || outline.selected() ? 0xFFE5B66F : 0xFFEAF6FF;
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
