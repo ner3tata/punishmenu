@@ -34,8 +34,9 @@ public final class FavoriteStore {
         if (!Files.exists(FILE)) return;
         try {
             FAVORITES.addAll(Files.readAllLines(FILE, StandardCharsets.UTF_8));
-        } catch (IOException ignored) {
-            // Favorites are optional; the menu remains usable if loading fails.
+        } catch (IOException exception) {
+            System.getLogger(FavoriteStore.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not read local settings from " + FILE, exception);
         }
     }
 
@@ -43,8 +44,9 @@ public final class FavoriteStore {
         try {
             Files.createDirectories(FILE.getParent());
             Files.write(FILE, FAVORITES, StandardCharsets.UTF_8);
-        } catch (IOException ignored) {
-            // A failed local write must not prevent moderation actions.
+        } catch (IOException exception) {
+            System.getLogger(FavoriteStore.class.getName()).log(
+                System.Logger.Level.WARNING, "Could not save local settings to " + FILE, exception);
         }
     }
 }
