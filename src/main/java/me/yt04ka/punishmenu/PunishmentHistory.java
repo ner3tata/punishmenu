@@ -48,6 +48,14 @@ public final class PunishmentHistory {
         save();
     }
 
+    /** Removes one selected punishment from the local journal. */
+    public static synchronized void remove(Entry entry) {
+        if (entry == null) return;
+        load();
+        ENTRIES.remove(entry);
+        save();
+    }
+
     public static synchronized List<Entry> forPlayer(String player) {
         load();
         List<Entry> result = new ArrayList<>();
