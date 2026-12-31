@@ -432,14 +432,6 @@ public final class PunishScreenMenu extends Screen {
         }
 
         int footerY = panelTop + panelHeight - 39;
-        if (!historyTab && !banTab && !otherTab) {
-            boolean notifications = MuteNoticeSettings.isEnabled();
-            addMenuButton(Text.literal("УВЕДОМЛЕНИЯ: " + (notifications ? "ВКЛ" : "ВЫКЛ")),
-                panelLeft + 10, footerY - 48, 150, 19, notifications, b -> {
-                    MuteNoticeSettings.toggle();
-                    init();
-                });
-        }
         if (!historyTab && !banTab) {
             addMenuButton(Text.literal(otherTab ? "✓ ПОИСК ПО НИКУ" : "ПОИСК ПО НИКУ"),
                 panelLeft + 10, footerY - 25, 150, 19, otherTab, b -> {
@@ -732,7 +724,7 @@ public final class PunishScreenMenu extends Screen {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
-                int color = outline.favorite() && !hovered && !outline.selected()
+                int color = outline.favorite()
                     ? 0xFFFFD84D
                     : (hovered || outline.selected() ? 0xFFFFFFFF : 0xFFEAF6FF);
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
