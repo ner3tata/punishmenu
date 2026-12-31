@@ -1,0 +1,730 @@
+package me.yt04ka.punishmenu;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+
+public final class PunishScreenMenu extends Screen {
+    private static final int PAGE_SIZE = 12;
+    private static Punishment p(String label, String duration, String reason) {
+        return new Punishment(label, duration, reason);
+    }
+
+    private static final List<Punishment> MUTES = List.of(
+        p("5.1. Флуд", "1h", "5.1. Флуд"),
+        p("5.2. Обход Флуда", "4h", "5.2. Обход Флуда"),
+        p("5.3. Организация массового флуда", "4h", "5.3. Организация массового флуда"),
+        p("5.4. Флуд символами", "30m", "5.4. Флуд символами"),
+        p("5.5. Использование CapsLock (капс)", "30m", "5.5. Использование CapsLock (капс)"),
+        p("5.6. Оскорбительное поведение", "3h", "5.6. Оскорбительное поведение"),
+        p("5.7. Аморальное поведение", "2h", "5.7. Аморальное поведение"),
+        p("5.8. Неадекватное поведение", "1h", "5.8. Неадекватное поведение"),
+        p("5.9. Внеигровой обман", "3h", "5.9. Внеигровой обман"),
+        p("5.10. Дезинформация игроков", "6h", "5.10. Дезинформация игроков"),
+        p("5.11. Упоминание сторонних проектов", "1h", "5.11. Упоминание сторонних проектов"),
+        p("5.12. Призывы к суициду", "4h", "5.12. Призывы к суициду"),
+        p("5.13. Реклама сторонних проектов и медиа ресурсов", "90d", "Реклама"),
+        p("5.14. Оскорбления родных / некорректные упоминания / само оскорбление", "20d", "5.14. Оскорбления родных / некорректные упоминания / само оскорбление"),
+        p("5.15. Критика проекта", "5d", "5.15. Критика проекта"),
+        p("5.16. Критика персонала проекта", "6h", "5.16. Критика персонала проекта"),
+        p("5.17. Неуважительное общение с администрацией", "6h", "5.17. Неуважительное общение с администрацией"),
+        p("5.18. Выпрашивание ресурсов или привилегий у администрации", "1h", "5.18. Выпрашивание ресурсов или привилегий у администрации"),
+        p("5.19. Оскорбление проекта OreMine", "300d", "Оскорбление проекта"),
+        p("5.20. Политическая агитация", "7d", "5.20. Политическая агитация"),
+        p("5.21. Выпрашивание снятия или выдачи наказаний у администрации", "1h", "5.21. Выпрашивание снятия или выдачи наказаний у администрации"),
+        p("5.22. Затрагивание расы", "12h", "5.22. Затрагивание расы"),
+        p("5.23. Использование звуковых программ в голосовом чате", "1h", "5.23. Использование звуковых программ в голосовом чате"),
+        p("5.24. Признание в наличии читов", "6h", "5.24. Признание в наличии читов"),
+        p("Шум в войсе", "10m", "Шум в войсе")
+    );
+
+    private static final List<Punishment> BANS = List.of(
+        p("6.1. Оскорбление родных администрации", "30d", "6.1. Оскорбление родных администрации"),
+        p("6.2. Оскорбление администрации", "10d", "6.2. Оскорбление администрации"),
+        p("6.3. Шуточные или рофельные высказывания в сторону администрации", "3d", "6.3. Шуточные или рофельные высказывания в сторону администрации"),
+        p("6.4. Выдача себя за администрацию или модерацию", "3d", "6.4. Выдача себя за администрацию или модерацию"),
+        p("6.5. Оскорбление родных ютуберов", "10d", "6.5. Оскорбление родных ютуберов"),
+        p("6.6. Оскорбление ютуберов", "2d", "6.6. Оскорбление ютуберов"),
+        p("6.7. Шуточные и рофельные высказывания в сторону ютуберов", "6h", "6.7. Шуточные и рофельные высказывания в сторону ютуберов"),
+        p("6.8. Telegram", "1d", "упом тг"),
+        p("6.9. Политическая агитация", "7d", "6.9. Политическая агитация"),
+        p("6.10. Пропаганда нацизма", "2d", "6.10. Пропаганда нацизма"),
+        p("6.11. Упоминание денежных операций", "1d", "6.11. Упоминание денежных операций"),
+        p("6.12. Бартер между игроками", "1d", "6.12. Бартер между игроками"),
+        p("6.13. Некорректное сообщение в /bc", "12h", "6.13. Некорректное сообщение в /bc"),
+        p("6.14. Сторонние ссылки", "3d", "6.14. Сторонние ссылки"),
+        p("6.15. Некорректный текст на табличках/предметах/аукционе", "15d", "6.15. Некорректный текст на табличках/предметах/аукционе"),
+        p("6.16. Докс / сват / деанон", "Навсегда", "6.16. Докс / сват / деанон"),
+        p("6.17. Торговля игровыми ресурсами, передача аккаунтов / продажа", "Навсегда", "6.17. Торговля игровыми ресурсами, передача аккаунтов / продажа"),
+        p("6.18. Взлом / попытка взлома чужих аккаунтов", "Навсегда", "6.18. Взлом / попытка взлома чужих аккаунтов"),
+        p("6.19. Использование читов и запрещённого программного обеспечения", "30d", "6.19. Использование читов и запрещённого программного обеспечения"),
+        p("6.20. Некорректные названия кланов", "7d", "6.20. Некорректные названия кланов"),
+        p("6.21. Некорректный никнейм", "Навсегда", "6.21. Некорректный никнейм"),
+        p("6.22. Использование запрещённых трапок, ловушек возле варпа", "6h", "6.22. Использование запрещённых трапок, ловушек возле варпа"),
+        p("6.23. Помеха администрации и медийным личностям проекта", "12h", "6.23. Помеха администрации и медийным личностям проекта"),
+        p("6.24. Признание в использовании читов и запрещённого программного обеспечения", "20d", "6.24. Признание в использовании читов и запрещённого программного обеспечения"),
+        p("6.25. Использование запрещённых модификаций", "5d", "6.25. Использование запрещённых модификаций"),
+        p("6.26. Тим с читером", "30d", "6.26. Тим с читером"),
+        p("6.27. Обход бана за читы", "60d", "6.27. Обход бана за читы"),
+        p("6.28. Использование багов или уязвимостей сервера", "15d", "6.28. Использование багов или уязвимостей сервера"),
+        p("6.29. Намеренное причинение вреда проекту", "12d", "6.29. Намеренное причинение вреда проекту")
+    );
+
+    private record Outline(int x, int y, int width, int height, boolean selected, boolean favorite) {}
+    private String target;
+    private final boolean manualOpen;
+    private TextFieldWidget targetField;
+    private boolean banTab;
+    private boolean historyTab;
+    private boolean otherTab;
+    private String searchNick = "";
+    private int searchScroll = 0;
+    private TextFieldWidget searchField;
+    private boolean confirmClear;
+    private int page = 0;
+    private int historyScroll = 0;
+    private String openSubmenu = "";
+    private int panelLeft, panelTop, panelWidth, panelHeight, rowPitch, buttonHeight, columnWidth;
+    private final List<Outline> outlines = new ArrayList<>();
+    private int popupX, popupY, popupWidth, popupHeight;
+
+    public PunishScreenMenu() {
+        this(null);
+    }
+
+    public PunishScreenMenu(String target) {
+        super(Text.literal("Punish Menu"));
+        this.manualOpen = target == null || target.isBlank();
+        this.target = target == null ? "" : target;
+    }
+
+    private List<Punishment> currentList() {
+        List<Punishment> ordered = new ArrayList<>(banTab ? BANS : MUTES);
+        ordered.sort((a, b) -> Boolean.compare(FavoriteStore.isFavorite(favoriteKey(b)), FavoriteStore.isFavorite(favoriteKey(a))));
+        return ordered;
+    }
+
+    private String favoriteKey(Punishment punishment) {
+        return (banTab ? "ban:" : "mute:") + punishment.label();
+    }
+
+    private void toggleFavorite(Punishment punishment) {
+        FavoriteStore.toggle(favoriteKey(punishment));
+        openSubmenu = "";
+        init();
+    }
+
+    private List<PunishmentHistory.RuleStat> playerRuleStats() {
+        return searchNick.isBlank() ? List.of() : PunishmentHistory.rulesForPlayer(searchNick.trim());
+    }
+
+    private int pageStart() {
+        if (historyTab) return page * 6;
+        if (otherTab) return searchScroll;
+        if (!banTab && page > 0) return 12 + (page - 1) * 13;
+        return page * PAGE_SIZE;
+    }
+
+    private int pageSize() {
+        if (historyTab) return 6;
+        if (otherTab) return 7;
+        return !banTab && page > 0 ? 13 : PAGE_SIZE;
+    }
+
+    private int pageCount() {
+        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
+        if (otherTab) return Math.max(1, (playerRuleStats().size() + 6) / 7);
+        int size = currentList().size();
+        if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
+        return Math.max(1, (size + PAGE_SIZE - 1) / PAGE_SIZE);
+    }
+
+    private int rows() {
+        int size = otherTab ? playerRuleStats().size() : currentList().size();
+        int start = pageStart();
+        return Math.max(1, (Math.min(pageSize(), Math.max(0, size - start)) + 1) / 2);
+    }
+
+    private int rowY(int row) {
+        return panelTop + (manualOpen ? 98 : 76) + row * rowPitch;
+    }
+
+    private int colX(int col) {
+        return panelLeft + 10 + col * (columnWidth + 8);
+    }
+
+    private static final class StaticTextButton extends ButtonWidget {
+        private final boolean danger;
+
+        private StaticTextButton(int x, int y, int width, int height, Text message, boolean danger, PressAction action) {
+            super(x, y, width, height, message, action, DEFAULT_NARRATION_SUPPLIER);
+            this.danger = danger;
+        }
+
+        @Override
+        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            context.fill(x, y, x + w, y + h, 0xFF17191A);
+            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, danger ? 0xFF792D27 : 0xFF76502D);
+            int shade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF514333 : 0xFF493A2B;
+            context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
+                danger ? (isHovered() ? 0xFFB9473B : 0xFF85342C) : (isHovered() ? 0xFFB77A3E : shade));
+            context.fill(x + 3, y + 3, x + w - 3, y + 4, danger ? 0xFFE18A70 : 0xFFCAA36A);
+            context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, danger ? 0xFF4A211D : 0xFF30271F);
+            context.fill(x + 4, y + 5, x + 6, y + 7, danger ? 0xFFFFB29A : 0xFFD0A66B);
+            context.fill(x + w - 6, y + 5, x + w - 4, y + 7, danger ? 0xFFC85A4D : 0xFF8A6944);
+            context.enableScissor(x + 3, y + 1, x + w - 3, y + h - 1);
+            Text message = getMessage();
+            String label = message.getString();
+            if (label.equals("‹") || label.equals("›")) {
+                context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
+                    message, x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+            } else {
+                context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,
+                    message, x + 7, y + (h - 8) / 2, 0xFFFFFF);
+            }
+            context.disableScissor();
+        }
+    }
+
+    private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected, ButtonWidget.PressAction action) {
+        addMenuButton(label, x, y, w, h, selected, false, action);
+    }
+
+    private void addMenuButton(Text label, int x, int y, int w, int h, boolean selected,
+                               boolean favorite, ButtonWidget.PressAction action) {
+        addDrawableChild(new StaticTextButton(x, y, w, h, label, false, action));
+        outlines.add(new Outline(x, y, w, h, selected, favorite));
+    }
+
+    private void addDangerButton(Text label, int x, int y, int w, int h, ButtonWidget.PressAction action) {
+        addDrawableChild(new StaticTextButton(x, y, w, h, label, true, action));
+        outlines.add(new Outline(x, y, w, h, false, false));
+    }
+
+    private String submenuKey(int index) {
+        List<Punishment> list = currentList();
+        if (index < 0 || index >= list.size()) return "";
+        return switch (list.get(index).label()) {
+            case "5.1. Флуд" -> "flood";
+            case "5.3. Организация массового флуда" -> "massflood";
+            case "5.8. Неадекватное поведение" -> "inappropriate";
+            case "5.14. Оскорбления родных / некорректные упоминания / само оскорбление" -> "family";
+            case "5.22. Затрагивание расы" -> "religion";
+            case "6.8. Telegram" -> "ban_social";
+            case "6.13. Некорректное сообщение в /bc" -> "ban_bc";
+            case "6.21. Некорректный никнейм" -> "ban_nickname";
+            case "6.25. Использование запрещённых модификаций" -> "ban_mods";
+            default -> "";
+        };
+    }
+
+    private List<Punishment> submenuChoices(String key) {
+        return switch (key) {
+            case "flood" -> List.of(
+                p("Участник группового флуда", "1h", "Участник группового флуда")
+            );
+            case "massflood" -> List.of(
+                p("Участник массового флуда", "1h", "Участник массового флуда")
+            );
+            case "inappropriate" -> List.of(
+                p("5.8. Неадекватное поведение", "10h", "5.8. Неадекватное поведение")
+            );
+            case "family" -> List.of(
+                p("Некк. упом родни", "7h", "Некк. упом родни"),
+                p("Само оскорбление родни", "7h", "Само оскорбление родни")
+            );
+            case "religion" -> List.of(
+                p("Затрагивание религии", "12h", "Затрагивание религии")
+            );
+            case "ban_social" -> List.of(
+                p("Discord", "1d", "упом дс"),
+                p("ВКонтакте", "1d", "упом вк")
+            );
+            case "ban_bc" -> List.of(
+                p("Бан на 5 дней", "5d", "6.13. Некорректное сообщение в /bc")
+            );
+            case "ban_nickname" -> List.of(
+                p("Некорректный фейк никнейм", "2d", "6.21. Некорректный фейк никнейм")
+            );
+            case "ban_mods" -> List.of(
+                p("Бан на 7 дней", "7d", "6.25. Использование запрещённых модификаций"),
+                p("Бан на 15 дней", "15d", "6.25. Использование запрещённых модификаций")
+            );
+            default -> List.of();
+        };
+    }
+
+    private int submenuIndex(String key) {
+        int absolute = switch (key) {
+            case "flood" -> 0;
+            case "massflood" -> 2;
+            case "inappropriate" -> 7;
+            case "family" -> 14;
+            case "religion" -> 22;
+            case "ban_social" -> 7;
+            case "ban_bc" -> 12;
+            case "ban_nickname" -> 20;
+            case "ban_mods" -> 24;
+            default -> -1;
+        };
+        if (absolute < 0) return -1;
+        String wanted = switch (key) {
+            case "flood" -> "5.1. Флуд";
+            case "massflood" -> "5.3. Организация массового флуда";
+            case "inappropriate" -> "5.8. Неадекватное поведение";
+            case "family" -> "5.14. Оскорбления родных / некорректные упоминания / само оскорбление";
+            case "religion" -> "5.22. Затрагивание расы";
+            case "ban_social" -> "6.8. Telegram";
+            case "ban_bc" -> "6.13. Некорректное сообщение в /bc";
+            case "ban_nickname" -> "6.21. Некорректный никнейм";
+            case "ban_mods" -> "6.25. Использование запрещённых модификаций";
+            default -> "";
+        };
+        List<Punishment> list = currentList();
+        int start = pageStart();
+        for (int i = start; i < Math.min(start + pageSize(), list.size()); i++) {
+            if (list.get(i).label().equals(wanted)) return i - start;
+        }
+        return -1;
+    }
+
+    private int popupTargetX(int index, int popupW) {
+        int col = index % 2;
+        int rowX = colX(col);
+        int arrowWidth = 24;
+        int starWidth = 20;
+        int arrowX = col == 0 ? rowX : rowX + columnWidth - starWidth - arrowWidth;
+
+        // The submenu must open in the direction the arrow points:
+        // ‹ opens to the left, › opens to the right.
+        int desiredX = col == 0
+            ? arrowX - popupW - 6
+            : arrowX + arrowWidth + 6;
+
+        return Math.max(6, Math.min(desiredX, width - popupW - 6));
+    }
+
+    private int popupTargetY(int index, int popupH) {
+        int row = index / 2;
+        return Math.max(6, Math.min(rowY(row), height - popupH - 6));
+    }
+
+    private boolean pointerInActiveArea(double mx, double my) {
+        if (openSubmenu.isEmpty()) return false;
+        int idx = submenuIndex(openSubmenu);
+        int row = idx / 2, col = idx % 2;
+        int ax = colX(col), ay = rowY(row);
+        int arrowX = col == 0 ? ax : ax + columnWidth - 44;
+        int minX = Math.min(arrowX, popupX);
+        int maxX = Math.max(arrowX + 20, popupX + popupWidth);
+        if (mx >= minX - 4 && mx <= maxX + 4 && my >= Math.min(ay, popupY) - 4
+            && my <= Math.max(ay + buttonHeight, popupY + popupHeight) + 4) return true;
+        return false;
+    }
+
+    @Override
+    protected void init() {
+        clearChildren();
+        outlines.clear();
+        List<Punishment> list = currentList();
+        panelWidth = Math.min(520, width - 16);
+        panelHeight = Math.min(350, height - 28);
+        panelLeft = (width - panelWidth) / 2;
+        panelTop = (height - panelHeight) / 2;
+        columnWidth = (panelWidth - 28) / 2;
+        int rowCount = rows();
+        rowPitch = Math.max(18, Math.min(25, (panelHeight - 128) / Math.max(1, rowCount)));
+        buttonHeight = Math.max(16, Math.min(20, rowPitch - 2));
+
+        if (manualOpen) {
+            targetField = new TextFieldWidget(textRenderer, panelLeft + 12, panelTop + 37,
+                panelWidth - 132, 20, Text.literal("Ник игрока"));
+            targetField.setMaxLength(16);
+            targetField.setText(target);
+            targetField.setPlaceholder(Text.literal("Введите ник игрока..."));
+            addDrawableChild(targetField);
+            addMenuButton(Text.literal("ВЫБРАТЬ И СМЕНИТЬ"), panelLeft + panelWidth - 114,
+                panelTop + 37, 102, 20, false, b -> {
+                    String entered = targetField.getText().trim();
+                    if (!entered.isEmpty() && entered.matches("[A-Za-z0-9_]{1,16}")) {
+                        target = entered;
+                    }
+                });
+        }
+        int tabY = panelTop + (manualOpen ? 65 : 42);
+        int tabGap = 10;
+        int tabW = (panelWidth - 20 - tabGap) / 2;
+        int tabX0 = panelLeft + 10;
+        Text muteText = Text.literal(!banTab && !historyTab && !otherTab ? "✓ МУТЫ" : "МУТЫ")
+            .formatted(!banTab && !historyTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+        Text banText = Text.literal(banTab && !otherTab ? "✓ БАНЫ" : "БАНЫ")
+            .formatted(banTab && !otherTab ? Formatting.GOLD : Formatting.GRAY, Formatting.BOLD);
+        addMenuButton(muteText, tabX0, tabY, tabW, 22, !banTab && !historyTab && !otherTab, b -> {
+            banTab = false; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
+        });
+        addMenuButton(banText, tabX0 + tabW + tabGap, tabY, tabW, 22, banTab && !otherTab, b -> {
+            banTab = true; historyTab = false; otherTab = false; page = 0; openSubmenu = ""; init();
+        });
+
+        int pageStart = pageStart();
+        int pageEnd = Math.min(pageStart + pageSize(), list.size());
+        if (!historyTab && !otherTab) for (int i = pageStart; i < pageEnd; i++) {
+            Punishment punishment = list.get(i);
+            int relative = i - pageStart;
+            int col = relative % 2, row = relative / 2;
+            int x = colX(col), y = rowY(row);
+            String key = submenuKey(i);
+            int arrowWidth = key.isEmpty() ? 0 : 24;
+            int starWidth = 20;
+            int arrowGap = key.isEmpty() ? 0 : 4;
+            int textWidth = columnWidth - arrowWidth - starWidth - arrowGap;
+            boolean favorite = FavoriteStore.isFavorite(favoriteKey(punishment));
+            if (!key.isEmpty() && col == 0) {
+                addMenuButton(Text.literal("‹"), x, y, arrowWidth, buttonHeight, false, favorite, b -> {
+                    openSubmenu = openSubmenu.equals(key) ? "" : key;
+                    init();
+                });
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x + arrowWidth + arrowGap, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
+            } else if (!key.isEmpty()) {
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
+                addMenuButton(Text.literal("›"), x + textWidth + arrowGap, y, arrowWidth, buttonHeight, false, favorite, b -> {
+                    openSubmenu = openSubmenu.equals(key) ? "" : key;
+                    init();
+                });
+            } else {
+                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                    x, y, columnWidth - starWidth, buttonHeight, false, favorite, b -> punish(punishment));
+            }
+            addMenuButton(Text.literal(favorite ? "★" : "☆").formatted(Formatting.GOLD),
+                x + columnWidth - starWidth, y, starWidth, buttonHeight, false, favorite, b -> toggleFavorite(punishment));
+        }
+
+        if (!openSubmenu.isEmpty() && !historyTab && !otherTab) {
+            int idx = submenuIndex(openSubmenu);
+            List<Punishment> choices = submenuChoices(openSubmenu);
+            popupWidth = columnWidth;
+            popupHeight = choices.size() * (buttonHeight + 2) + 8;
+            popupX = popupTargetX(idx, popupWidth);
+            popupY = popupTargetY(idx, popupHeight);
+            for (int i = 0; i < choices.size(); i++) {
+                Punishment choice = choices.get(i);
+                addMenuButton(Text.literal(choice.label() + " · " + choice.duration()),
+                    popupX + 4, popupY + 4 + i * (buttonHeight + 2), popupWidth - 8, buttonHeight, false, b -> punish(choice));
+            }
+        }
+
+        int footerY = panelTop + panelHeight - 39;
+        if (!historyTab && !banTab && !otherTab) {
+            boolean notifications = MuteNoticeSettings.isEnabled();
+            addMenuButton(Text.literal("УВЕДОМЛЕНИЯ: " + (notifications ? "ВКЛ" : "ВЫКЛ")),
+                panelLeft + 10, footerY - 48, 150, 19, notifications, b -> {
+                    MuteNoticeSettings.toggle();
+                    init();
+                });
+        }
+        if (!historyTab && !banTab) {
+            addMenuButton(Text.literal(otherTab ? "✓ ПОИСК ПО НИКУ" : "ПОИСК ПО НИКУ"),
+                panelLeft + 10, footerY - 25, 150, 19, otherTab, b -> {
+                    otherTab = !otherTab;
+                    historyTab = false;
+                    banTab = false;
+                    page = 0;
+                    searchScroll = 0;
+                    openSubmenu = "";
+                    init();
+                });
+        }
+        if (otherTab) {
+            searchField = new TextFieldWidget(textRenderer, panelLeft + 12, panelTop + 79,
+                panelWidth - 24, 20, Text.literal("Ник игрока"));
+            searchField.setMaxLength(16);
+            searchField.setText(searchNick);
+            searchField.setPlaceholder(Text.literal("Введите ник игрока..."));
+            searchField.setChangedListener(value -> {
+                searchNick = value;
+                searchScroll = 0;
+                confirmClear = false;
+            });
+            addDrawableChild(searchField);
+
+            if (!searchNick.isBlank()) {
+                addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ?" : "ОЧИСТИТЬ"),
+                    panelLeft + 170, footerY - 25, 126, 19, b -> {
+                        if (confirmClear) {
+                            PunishmentHistory.clearPlayer(searchNick.trim());
+                            searchScroll = 0;
+                            confirmClear = false;
+                        } else {
+                            confirmClear = true;
+                        }
+                        init();
+                    });
+            }
+        }
+        if (historyTab) {
+            List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
+            int visible = Math.min(6, muteRecords.size());
+            int maxScroll = Math.max(0, muteRecords.size() - 6);
+            historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
+            int first = historyScroll;
+            for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
+                MuteHistory.Entry entry = muteRecords.get(i);
+                int y = panelTop + 78 + (i - first) * 34;
+                addDangerButton(Text.literal("АНМУТ").formatted(Formatting.WHITE, Formatting.BOLD),
+                    panelLeft + panelWidth - 91, y + 5, 76, 19, b -> {
+                        MinecraftClient client = MinecraftClient.getInstance();
+                        if (client.getNetworkHandler() != null) {
+                            client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
+                            MuteHistory.remove(entry);
+                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 6));
+                            confirmClear = false;
+                            init();
+                        }
+                    });
+            }
+            addDangerButton(Text.literal(confirmClear ? "ТОЧНО ОЧИСТИТЬ ИСТОРИЮ?" : "ОЧИСТИТЬ ИСТОРИЮ"),
+                panelLeft + 10, footerY - 25, 190, 19, b -> {
+                    if (confirmClear) {
+                        MuteHistory.clear();
+                        historyScroll = 0;
+                        page = 0;
+                        confirmClear = false;
+                    } else {
+                        confirmClear = true;
+                    }
+                    init();
+                });
+        }
+        addMenuButton(Text.literal("ЗАКРЫТЬ"), panelLeft + (panelWidth - 120) / 2,
+            footerY, 120, 21, false, b -> close());
+        // History is a utility action in the lower-right, not a third top-level tab.
+        addMenuButton(Text.literal(historyTab ? "НАЗАД" : "ИСТОРИЯ"),
+            panelLeft + panelWidth - 98, footerY - 25, 88, 19, historyTab, b -> {
+                historyTab = !historyTab;
+                otherTab = false;
+                banTab = false;
+                page = 0;
+                confirmClear = false;
+                openSubmenu = "";
+                init();
+            });
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (otherTab) {
+            int maxScroll = Math.max(0, playerRuleStats().size() - 7);
+            int next = Math.max(0, Math.min(maxScroll, searchScroll + (verticalAmount < 0 ? 1 : -1)));
+            if (next != searchScroll) { searchScroll = next; init(); return true; }
+        } else if (historyTab) {
+            int maxScroll = Math.max(0, MuteHistory.entries().size() - 6);
+            int next = Math.max(0, Math.min(maxScroll, historyScroll + (verticalAmount < 0 ? 1 : -1)));
+            if (next != historyScroll) {
+                historyScroll = next;
+                init();
+                return true;
+            }
+        } else {
+            int next = Math.max(0, Math.min(pageCount() - 1, page + (verticalAmount < 0 ? 1 : -1)));
+            if (next != page) {
+                page = next;
+                openSubmenu = "";
+                init();
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        if (!historyTab && !otherTab) {
+            String hovered = "";
+            List<Punishment> list = currentList();
+            int pageStart = pageStart();
+            int pageEnd = Math.min(pageStart + pageSize(), list.size());
+            for (int i = pageStart; i < pageEnd; i++) {
+                String key = submenuKey(i);
+                if (key.isEmpty()) continue;
+                int relative = i - pageStart;
+                int col = relative % 2, row = relative / 2;
+                int x = colX(col), y = rowY(row);
+                int arrowX = col == 0 ? x : x + columnWidth - 44;
+                if (mouseX >= arrowX - 3 && mouseX <= arrowX + 23 && mouseY >= y - 3 && mouseY <= y + buttonHeight + 3) {
+                    hovered = key;
+                    break;
+                }
+            }
+            if (!hovered.isEmpty() && !hovered.equals(openSubmenu)) {
+                openSubmenu = hovered;
+                init();
+            } else if (hovered.isEmpty() && !openSubmenu.isEmpty() && !pointerInActiveArea(mouseX, mouseY)) {
+                openSubmenu = "";
+                init();
+            }
+        }
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    private void punish(Punishment punishment) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.getNetworkHandler() == null || target == null || target.isBlank()) return;
+        String command;
+        if (banTab && punishment.duration().equals("Навсегда")) {
+            command = "ban " + target + " " + punishment.reason();
+        } else {
+            String root = banTab ? "tempban" : "tempmute";
+            command = root + " " + target + " " + punishment.duration() + " " + punishment.reason();
+        }
+        client.getNetworkHandler().sendChatCommand(command);
+        PunishmentHistory.add(target, banTab ? "БАН" : "МУТ", punishment.label(), punishment.duration());
+        if (!banTab) {
+            MuteHistory.add(target, punishment.duration(), punishment.reason());
+            if (MuteNoticeSettings.isEnabled()) {
+                Text unmute = Text.literal("РАЗМУТИТЬ")
+                    .styled(style -> style.withColor(Formatting.GREEN).withBold(true)
+                        .withUnderline(true)
+                        .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, "/unmute " + target))
+                        .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                            Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
+                Text notice = Text.literal(" Игрок ")
+                    .formatted(Formatting.GOLD)
+                    .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
+                    .append(Text.literal(" успешно наказан! ").formatted(Formatting.GOLD))
+                    .append(unmute);
+                client.player.sendMessage(notice, false);
+            }
+        }
+        close();
+    }
+
+    private void drawInfoRow(DrawContext context, int y, String first, String second) {
+        int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+        context.fill(left, y, right, y + 28, 0xFF17191A);
+        context.fill(left + 1, y + 1, right - 1, y + 27, 0xFF76502D);
+        context.fill(left + 3, y + 3, right - 3, y + 25, 0xFF39332B);
+        context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
+        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first, panelWidth - 38),
+            left + 9, y + 4, 0xFFE0B879);
+        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 38),
+            left + 9, y + 16, 0xFFFFFFFF);
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context, mouseX, mouseY, delta);
+        // Industrial Create-inspired control console: dark steel, copper and aged brass.
+        context.fill(panelLeft - 3, panelTop - 3, panelLeft + panelWidth + 3, panelTop + panelHeight + 3, 0xFF111314);
+        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xFF292725);
+        context.fill(panelLeft + 2, panelTop + 2, panelLeft + panelWidth - 2, panelTop + panelHeight - 2, 0xFF39332B);
+        context.fill(panelLeft + 4, panelTop + 4, panelLeft + panelWidth - 4, panelTop + 6, 0xFFB9854D);
+        context.fill(panelLeft + 4, panelTop + 7, panelLeft + panelWidth - 4, panelTop + 8, 0xFF5C4029);
+        context.fill(panelLeft + 4, panelTop + 12, panelLeft + panelWidth - 4, panelTop + 13, 0xFF51483B);
+        context.fill(panelLeft + panelWidth / 2 - 42, panelTop + 15, panelLeft + panelWidth / 2 + 42, panelTop + 16, 0xFF987044);
+        context.fill(panelLeft + 4, panelTop + 68, panelLeft + panelWidth - 4, panelTop + 70, 0xFF987044);
+        context.fill(panelLeft + 10, panelTop + 72, panelLeft + panelWidth - 10, panelTop + 73, 0xFF51483B);
+        context.fill(panelLeft + 4, panelTop + 57, panelLeft + panelWidth - 4, panelTop + 59, 0xFF5C4029);
+        context.fill(panelLeft + 4, panelTop + panelHeight - 35, panelLeft + panelWidth - 4, panelTop + panelHeight - 33, 0xFF987044);
+        context.fill(panelLeft + 2, panelTop + 4, panelLeft + 4, panelTop + panelHeight - 4, 0xFF987044);
+        context.fill(panelLeft + 6, panelTop + 73, panelLeft + 8, panelTop + panelHeight - 40, 0xFF5C7777);
+        context.fill(panelLeft + panelWidth - 8, panelTop + 73, panelLeft + panelWidth - 6, panelTop + panelHeight - 40, 0xFF5C7777);
+        context.fill(panelLeft + panelWidth - 4, panelTop + 4, panelLeft + panelWidth - 2, panelTop + panelHeight - 4, 0xFF987044);
+        // Corner rivets and small industrial markings.
+        int rivet = 0xFFD0A66B;
+        context.fill(panelLeft + 8, panelTop + 10, panelLeft + 12, panelTop + 14, rivet);
+        context.fill(panelLeft + panelWidth - 12, panelTop + 10, panelLeft + panelWidth - 8, panelTop + 14, rivet);
+        context.fill(panelLeft + 8, panelTop + panelHeight - 14, panelLeft + 12, panelTop + panelHeight - 10, rivet);
+        context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
+        context.drawCenteredTextWithShadow(textRenderer, "⚙  OREMINE  /  CONTROL PANEL  ⚙", width / 2, panelTop + 9, 0xFFE0BD86);
+        context.drawCenteredTextWithShadow(textRenderer, manualOpen
+            ? (target.isBlank() ? "Выберите игрока для наказания" : "Наказание игрока: " + target)
+            : "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFF0E4D0);
+        String sectionName = historyTab ? "ЖУРНАЛ НАКАЗАНИЙ" : (otherTab ? "ПОИСК НАРУШЕНИЙ" : (banTab ? "БАНЫ" : "МУТЫ"));
+        context.drawCenteredTextWithShadow(textRenderer, "◆ " + sectionName
+            + (historyTab ? "   /   ЗАПИСЕЙ: " + MuteHistory.entries().size() : "   /   СТРАНИЦА " + (page + 1)),
+            width / 2, panelTop + panelHeight - 14, 0xFFD5B17C);
+        if (otherTab) {
+            List<PunishmentHistory.RuleStat> stats = playerRuleStats();
+            if (searchNick.isBlank()) {
+                context.drawCenteredTextWithShadow(textRenderer, "Введите ник, чтобы посмотреть нарушения",
+                    width / 2, panelTop + 145, 0xFFBBBBBB);
+            } else if (stats.isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer, "Для игрока " + searchNick + " записей нет",
+                    width / 2, panelTop + 145, 0xFFBBBBBB);
+            } else {
+                int start = Math.min(searchScroll, Math.max(0, stats.size() - 7));
+                int end = Math.min(start + 7, stats.size());
+                for (int i = start; i < end; i++) {
+                    PunishmentHistory.RuleStat stat = stats.get(i);
+                    int y = panelTop + 108 + (i - start) * 29;
+                    int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+                    context.fill(left, y, right, y + 25, 0xFF17191A);
+                    context.fill(left + 1, y + 1, right - 1, y + 24, 0xFF76502D);
+                    context.fill(left + 3, y + 3, right - 3, y + 22, 0xFF39332B);
+                    context.drawTextWithShadow(textRenderer,
+                        textRenderer.trimToWidth(stat.rule(), panelWidth - 92),
+                        left + 9, y + 8, 0xFFE0B879);
+                    String count = "x" + stat.count();
+                    context.drawTextWithShadow(textRenderer, count,
+                        right - 12 - textRenderer.getWidth(count), y + 8, 0xFFFFC45C);
+                }
+            }
+        }
+        if (historyTab) {
+            List<MuteHistory.Entry> history = MuteHistory.entries();
+            int start = historyScroll;
+            int end = Math.min(start + 6, history.size());
+            if (history.isEmpty()) {
+                context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
+                    width / 2, panelTop + 120, 0xFFBBBBBB);
+            } else {
+                for (int i = start; i < end; i++) {
+                    MuteHistory.Entry entry = history.get(i);
+                    int y = panelTop + 78 + (i - start) * 34;
+                    int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
+                    context.fill(left, y, right, y + 30, 0xFF17191A);
+                    context.fill(left + 1, y + 1, right - 1, y + 29, 0xFF76502D);
+                    context.fill(left + 3, y + 3, right - 3, y + 27, 0xFF39332B);
+                    context.fill(left + 4, y + 4, right - 4, y + 5, 0xFFB9854D);
+                    String number = "№" + (history.size() - i);
+                    String first = "  " + entry.player() + "  ·  " + entry.duration() + "  ·  " + entry.date();
+                    String second = "Причина: " + entry.reason();
+                    context.drawTextWithShadow(textRenderer, number, left + 9, y + 4, 0xFFFFC45C);
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(first,
+                        panelWidth - 132 - textRenderer.getWidth(number)),
+                        left + 9 + textRenderer.getWidth(number), y + 4, 0xFFE0B879);
+                    context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(second, panelWidth - 132),
+                        left + 9, y + 16, 0xFFFFFFFF);
+                }
+            }
+        }
+        if (!openSubmenu.isEmpty() && !banTab && !historyTab) {
+            context.fill(popupX - 2, popupY - 2, popupX + popupWidth + 2, popupY + popupHeight + 2, 0xFF17191A);
+            context.fill(popupX, popupY, popupX + popupWidth, popupY + popupHeight, 0xFF76502D);
+            context.fill(popupX + 2, popupY + 2, popupX + popupWidth - 2, popupY + popupHeight - 2, 0xFF302A23);
+        }
+        super.render(context, mouseX, mouseY, delta);
+
+        // Cyan outline for hover; selected tab gets a persistent blue outline.
+        for (Outline outline : outlines) {
+            boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
+                && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
+            if (hovered || outline.selected() || outline.favorite()) {
+                int color = hovered || outline.selected() ? 0xFFE5B66F : 0xFFFFD54A;
+                context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
+                context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
+                context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
+                context.fill(outline.x() + outline.width() - 1, outline.y(), outline.x() + outline.width(), outline.y() + outline.height(), color);
+            }
+        }
+    }
+}
