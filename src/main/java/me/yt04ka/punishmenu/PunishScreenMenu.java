@@ -345,13 +345,13 @@ public final class PunishScreenMenu extends Screen {
 
         if (manualOpen) {
             targetField = new TextFieldWidget(textRenderer, panelLeft + 12, panelTop + 37,
-                panelWidth - 132, 20, Text.literal("Ник игрока"));
+                panelWidth - 152, 20, Text.literal("Ник игрока"));
             targetField.setMaxLength(16);
             targetField.setText(target);
             targetField.setPlaceholder(Text.literal("Введите ник игрока..."));
             addDrawableChild(targetField);
-            addMenuButton(Text.literal("ВЫБРАТЬ И СМЕНИТЬ"), panelLeft + panelWidth - 114,
-                panelTop + 37, 102, 20, false, b -> {
+            addMenuButton(Text.literal("ВЫБРАТЬ И СМЕНИТЬ"), panelLeft + panelWidth - 132,
+                panelTop + 37, 120, 20, false, b -> {
                     String entered = targetField.getText().trim();
                     if (!entered.isEmpty() && entered.matches("[A-Za-z0-9_]{1,16}")) {
                         target = entered;
