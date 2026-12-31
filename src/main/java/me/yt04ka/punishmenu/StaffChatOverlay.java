@@ -58,15 +58,19 @@ public final class StaffChatOverlay {
 
     public static void render(DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || MESSAGES.isEmpty()) return;
+        if (client.player == null) return;
         int x = 8;
         int y = 8;
         int lineHeight = 12;
-        int height = 22 + MESSAGES.size() * lineHeight;
+        int height = 34 + Math.max(1, MESSAGES.size()) * lineHeight;
         context.fill(x, y, x + PANEL_WIDTH, y + height, 0xD9101820);
         context.fill(x, y, x + PANEL_WIDTH, y + 2, 0xFFEAF6FF);
         context.drawTextWithShadow(client.textRenderer, Text.literal("STAFF CHAT"), x + 8, y + 6, 0xFFFFFFFF);
         int lineY = y + 20;
+        if (MESSAGES.isEmpty()) {
+            context.drawTextWithShadow(client.textRenderer, Text.literal("Нет сообщений"), x + 8, lineY, 0xFFB9C7D6);
+            return;
+        }
         for (String line : MESSAGES) {
             String clipped = client.textRenderer.trimToWidth(line, PANEL_WIDTH - 16);
             context.drawTextWithShadow(client.textRenderer, clipped, x + 8, lineY, 0xFFEAF2FA);
