@@ -608,10 +608,10 @@ public final class PunishScreenMenu extends Screen {
                         .withHoverEvent(new net.minecraft.text.HoverEvent(
                             net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
                             Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
-                Text notice = Text.literal("Игрок ")
+                Text notice = Text.literal(" Игрок ")
                     .formatted(Formatting.WHITE)
                     .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
-                    .append(Text.literal(" — команда мута отправлена. ").formatted(Formatting.WHITE))
+                    .append(Text.literal(" успешно наказан! ").formatted(Formatting.WHITE))
                     .append(unmute);
                 client.player.sendMessage(notice, false);
             }
