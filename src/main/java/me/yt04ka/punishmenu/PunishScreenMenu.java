@@ -590,6 +590,22 @@ public final class PunishScreenMenu extends Screen {
         PunishmentHistory.add(target, banTab ? "БАН" : "МУТ", punishment.label(), punishment.duration());
         if (!banTab) {
             MuteHistory.add(target, punishment.duration(), punishment.reason());
+            if (MuteNoticeSettings.isEnabled()) {
+                Text unmute = Text.literal("РАЗМУТИТЬ")
+                    .styled(style -> style.withColor(Formatting.GREEN).withBold(true)
+                        .withUnderline(true)
+                        .withClickEvent(new net.minecraft.text.ClickEvent(
+                            net.minecraft.text.ClickEvent.Action.RUN_COMMAND, "/unmute " + target))
+                        .withHoverEvent(new net.minecraft.text.HoverEvent(
+                            net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                            Text.literal("Нажмите, чтобы выполнить /unmute " + target))));
+                Text notice = Text.literal("Игрок ")
+                    .formatted(Formatting.WHITE)
+                    .append(Text.literal(target).formatted(Formatting.YELLOW, Formatting.BOLD))
+                    .append(Text.literal(" — команда мута отправлена. ").formatted(Formatting.WHITE))
+                    .append(unmute);
+                client.player.sendMessage(notice, false);
+            }
         }
         close();
     }
@@ -639,9 +655,6 @@ public final class PunishScreenMenu extends Screen {
             int sx = panelLeft + 22 + i * (panelWidth - 44) / 8;
             int sy = panelTop + 19 + (i % 2 == 0 ? 0 : 2);
             context.fill(sx, sy, sx + 2, sy + 2, 0xFFEAF6FF);
-        }
-        if (!historyTab) {
-            context.drawCenteredTextWithShadow(textRenderer, "❄  OREMINE  /  ЗИМНЯЯ МОДЕРАЦИЯ  ❄", width / 2, panelTop + 9, 0xFFFFFFFF);
         }
         context.drawCenteredTextWithShadow(textRenderer, manualOpen
             ? (target.isBlank() ? "Выберите игрока для наказания" : "Наказание игрока: " + target)
