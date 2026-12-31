@@ -698,7 +698,7 @@ public final class PunishScreenMenu extends Screen {
             } else {
                 for (int i = start; i < end; i++) {
                     MuteHistory.Entry entry = history.get(i);
-                    int y = panelTop + 78 + (i - start) * 34;
+                    int y = panelTop + (manualOpen ? 96 : 78) + (i - start) * 34;
                     int left = panelLeft + 10, right = panelLeft + panelWidth - 10;
                     context.fill(left, y, right, y + 30, 0xFF20252B);
                     context.fill(left + 1, y + 1, right - 1, y + 29, 0xFFB9C7D6);
