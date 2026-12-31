@@ -125,20 +125,20 @@ public final class PunishScreenMenu extends Screen {
     }
 
     private int pageStart() {
-        if (historyTab) return page * 6;
+        if (historyTab) return page * 5;
         if (otherTab) return searchScroll;
         if (!banTab && page > 0) return 12 + (page - 1) * 13;
         return page * PAGE_SIZE;
     }
 
     private int pageSize() {
-        if (historyTab) return 6;
+        if (historyTab) return 5;
         if (otherTab) return 7;
         return !banTab && page > 0 ? 13 : PAGE_SIZE;
     }
 
     private int pageCount() {
-        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 5) / 6);
+        if (historyTab) return Math.max(1, (MuteHistory.entries().size() + 4) / 5);
         if (otherTab) return Math.max(1, (playerRuleStats().size() + 6) / 7);
         int size = currentList().size();
         if (!banTab) return size <= 12 ? 1 : 1 + (size - 12 + 12) / 13;
@@ -335,7 +335,7 @@ public final class PunishScreenMenu extends Screen {
         outlines.clear();
         List<Punishment> list = currentList();
         panelWidth = Math.min(520, width - 16);
-        panelHeight = Math.min(350, height - 28);
+        panelHeight = Math.min(380, height - 12);
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
         columnWidth = (panelWidth - 28) / 2;
@@ -472,8 +472,8 @@ public final class PunishScreenMenu extends Screen {
         }
         if (historyTab) {
             List<MuteHistory.Entry> muteRecords = MuteHistory.entries();
-            int visible = Math.min(6, muteRecords.size());
-            int maxScroll = Math.max(0, muteRecords.size() - 6);
+            int visible = Math.min(5, muteRecords.size());
+            int maxScroll = Math.max(0, muteRecords.size() - 5);
             historyScroll = Math.max(0, Math.min(historyScroll, maxScroll));
             int first = historyScroll;
             for (int i = first; i < Math.min(first + visible, muteRecords.size()); i++) {
@@ -485,7 +485,7 @@ public final class PunishScreenMenu extends Screen {
                         if (client.getNetworkHandler() != null) {
                             client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
                             MuteHistory.remove(entry);
-                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 6));
+                            historyScroll = Math.min(historyScroll, Math.max(0, MuteHistory.entries().size() - 5));
                             confirmClear = false;
                             init();
                         }
@@ -691,7 +691,7 @@ public final class PunishScreenMenu extends Screen {
         if (historyTab) {
             List<MuteHistory.Entry> history = MuteHistory.entries();
             int start = historyScroll;
-            int end = Math.min(start + 6, history.size());
+            int end = Math.min(start + 5, history.size());
             if (history.isEmpty()) {
                 context.drawCenteredTextWithShadow(textRenderer, "История мутов пока пуста",
                     width / 2, panelTop + 120, 0xFFEAF2FA);
