@@ -1,0 +1,23 @@
+package me.yt04ka.punishmenu.mixin;
+
+import java.util.List;
+import net.minecraft.client.gui.hud.ChatHud;
+import net.minecraft.client.gui.hud.ChatHudLine;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
+
+@Mixin(ChatHud.class)
+public interface ChatHudAccessor {
+    @Accessor("visibleMessages")
+    List<ChatHudLine.Visible> punishmenu$getVisibleMessages();
+
+    @Invoker("toChatLineX")
+    double punishmenu$toChatLineX(double x);
+
+    @Invoker("toChatLineY")
+    double punishmenu$toChatLineY(double y);
+
+    @Invoker("getMessageLineIndex")
+    int punishmenu$getMessageLineIndex(double x, double y);
+}
