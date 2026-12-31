@@ -644,7 +644,13 @@ public final class PunishScreenMenu extends Screen {
         context.fill(panelLeft + panelWidth - 12, panelTop + 10, panelLeft + panelWidth - 8, panelTop + 14, rivet);
         context.fill(panelLeft + 8, panelTop + panelHeight - 14, panelLeft + 12, panelTop + panelHeight - 10, rivet);
         context.fill(panelLeft + panelWidth - 12, panelTop + panelHeight - 14, panelLeft + panelWidth - 8, panelTop + panelHeight - 10, rivet);
-        context.drawCenteredTextWithShadow(textRenderer, "❄  OREMINE  /  ЗИМНЯЯ МОДЕРАЦИЯ  ❄", width / 2, panelTop + 9, 0xFFE0BD86);
+        // Winter garland and snowflake accents.
+        for (int i = 0; i < 9; i++) {
+            int sx = panelLeft + 22 + i * (panelWidth - 44) / 8;
+            int sy = panelTop + 19 + (i % 2 == 0 ? 0 : 2);
+            context.fill(sx, sy, sx + 2, sy + 2, 0xFFEAF6FF);
+        }
+        context.drawCenteredTextWithShadow(textRenderer, "❄  OREMINE  /  ЗИМНЯЯ МОДЕРАЦИЯ  ❄", width / 2, panelTop + 9, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer, manualOpen
             ? (target.isBlank() ? "Выберите игрока для наказания" : "Наказание игрока: " + target)
             : "Наказание игрока: " + target, width / 2, panelTop + 27, 0xFFFFFFFF);
@@ -719,7 +725,7 @@ public final class PunishScreenMenu extends Screen {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
-                int color = hovered || outline.selected() ? 0xFFE5B66F : 0xFFEAF6FF;
+                int color = hovered || outline.selected() ? 0xFFFFFFFF : 0xFFEAF6FF;
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
                 context.fill(outline.x(), outline.y(), outline.x() + 1, outline.y() + outline.height(), color);
