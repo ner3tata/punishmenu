@@ -3,6 +3,7 @@ package me.yt04ka.punishmenu;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.MinecraftClient;
@@ -12,11 +13,12 @@ import net.minecraft.text.Text;
 public final class StaffChatOverlay {
     private static final int MAX_MESSAGES = 6;
     private static final int PANEL_WIDTH = 230;
-    private static final Pattern STAFF_LINE = Pattern.compile(
-        "^(?:\\[\\s*(?:SC|STAFF\\s*CHAT|STAFF)\\s*\\]|<\\s*(?:SC|STAFF\\s*CHAT)\\s*>|(?:SC|STAFF\\s*CHAT)\\s*[|:])\\s*([A-Za-z0-9_]{1,16})\\s*[:»>]\\s*(.+)$",
-        Pattern.CASE_INSENSITIVE
-    );
-    private static final java.util.Set<String> ALLOWED = java.util.Set.of(
+
+    // OreMine format example:
+    // [13:57:07] СТАФФ ОМ [СТ.ХЕЛПЕР] <rank icon> yt04ka » message
+    private static final Pattern STAFF_MARKER = Pattern.compile("СТАФФ", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PLAYER_TOKEN = Pattern.compile("[A-Za-z0-9_]{1,16}");
+    private static final Set<String> ALLOWED = Set.of(
         "papaww", "yt04ka", "leaderggs", "frezzywhite", "loading", "kinroge",
         "sasharu", "monetkin", "russianparadise", "polishmaybe", "mrmoris", "senyabur"
     );
@@ -27,12 +29,28 @@ public final class StaffChatOverlay {
     public static void accept(Text message) {
         if (message == null) return;
         String raw = message.getString().replaceAll("\\s+", " ").trim();
-        Matcher matcher = STAFF_LINE.matcher(raw);
-        if (!matcher.matches()) return;
-        String player = matcher.group(1);
-        if (!ALLOWED.contains(player.toLowerCase(Locale.ROOT))) return;
-        String line = player + ": " + matcher.group(2).trim();
-        if (line.endsWith(":")) return;
+
+        Matcher marker = STAFF_MARKER.matcher(raw);
+        if (!marker.find()) return;
+
+        int arrow = raw.indexOf('»', marker.end());
+        if (arrow < 0 || arrow + 1 >= raw.length()) return;
+
+        // Find the allowed staff nickname between the STAFF marker and the message arrow.
+        String header = raw.substring(marker.end(), arrow);
+        Matcher names = PLAYER_TOKEN.matcher(header);
+        String player = null;
+        while (names.find()) {
+            String candidate = names.group();
+            if (ALLOWED.contains(candidate.toLowerCase(Locale.ROOT))) {
+                player = candidate;
+            }
+        }
+        if (player == null) return;
+
+        String body = raw.substring(arrow + 1).trim();
+        if (body.isEmpty()) return;
+        String line = player + ": " + body;
         if (!MESSAGES.isEmpty() && MESSAGES.peekLast().equals(line)) return;
         MESSAGES.addLast(line);
         while (MESSAGES.size() > MAX_MESSAGES) MESSAGES.removeFirst();
