@@ -70,8 +70,6 @@ public abstract class ChatClickMixin {
                 ? "5.6. Оскорбительное поведение" : "5.7. Аморальное поведение";
             String target = punishmenu$hoverTarget;
             client.getNetworkHandler().sendChatCommand("tempmute " + target + " " + duration + " " + reason);
-            PunishmentHistory.add(target, "МУТ", reason, duration);
-            MuteHistory.add(target, duration, reason);
             punishmenu$hoverTarget = null;
             cir.setReturnValue(true);
             return;
