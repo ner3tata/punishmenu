@@ -206,10 +206,16 @@ public final class PunishScreenMenu extends Screen {
 
     private static final class StaticTextButton extends ButtonWidget {
         private final boolean danger;
+        private final boolean ruleStyle;
 
         private StaticTextButton(int x, int y, int width, int height, Text message, boolean danger, PressAction action) {
+            this(x, y, width, height, message, danger, false, action);
+        }
+
+        private StaticTextButton(int x, int y, int width, int height, Text message, boolean danger, boolean ruleStyle, PressAction action) {
             super(x, y, width, height, message, action, DEFAULT_NARRATION_SUPPLIER);
             this.danger = danger;
+            this.ruleStyle = ruleStyle;
         }
 
         @Override
@@ -218,8 +224,11 @@ public final class PunishScreenMenu extends Screen {
             context.fill(x, y, x + w, y + h, 0xFF20252B);
             context.fill(x + 1, y + 1, x + w - 1, y + h - 1, danger ? 0xFF792D27 : 0xFFB9C7D6);
             int shade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF9EADBC : 0xFF8998A8;
+            int ruleShade = ((y / 2 + x / 3) % 3 == 0) ? 0xFF8797A5 : 0xFF788A99;
             context.fill(x + 2, y + 2, x + w - 2, y + h - 2,
-                danger ? (isHovered() ? 0xFFB9473B : 0xFF85342C) : (isHovered() ? 0xFFDCE6F0 : shade));
+                danger ? (isHovered() ? 0xFFB9473B : 0xFF85342C)
+                    : ruleStyle ? (isHovered() ? 0xFFB7C7D3 : ruleShade)
+                    : (isHovered() ? 0xFFDCE6F0 : shade));
             context.fill(x + 3, y + 3, x + w - 3, y + 4, danger ? 0xFFE18A70 : 0xFFEAF2FA);
             context.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, danger ? 0xFF4A211D : 0xFF667687);
             context.fill(x + 4, y + 5, x + 6, y + 7, danger ? 0xFFFFB29A : 0xFFF4FAFF);
@@ -246,6 +255,11 @@ public final class PunishScreenMenu extends Screen {
                                boolean favorite, ButtonWidget.PressAction action) {
         addDrawableChild(new StaticTextButton(x, y, w, h, label, false, action));
         outlines.add(new Outline(x, y, w, h, selected, favorite));
+    }
+
+    private void addRuleButton(Text label, int x, int y, int w, int h, boolean favorite, ButtonWidget.PressAction action) {
+        addDrawableChild(new StaticTextButton(x, y, w, h, label, false, true, action));
+        outlines.add(new Outline(x, y, w, h, false, favorite));
     }
 
     private void addDangerButton(Text label, int x, int y, int w, int h, ButtonWidget.PressAction action) {
@@ -436,17 +450,17 @@ public final class PunishScreenMenu extends Screen {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
-                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                addRuleButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x + arrowWidth + arrowGap, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
             } else if (!key.isEmpty()) {
-                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                addRuleButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
                 addMenuButton(Text.literal("›"), x + textWidth + arrowGap, y, arrowWidth, buttonHeight, false, favorite, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
             } else {
-                addMenuButton(Text.literal(punishment.label() + " · " + punishment.duration()),
+                addRuleButton(Text.literal(punishment.label() + " · " + punishment.duration()),
                     x, y, columnWidth - starWidth, buttonHeight, false, favorite, b -> punish(punishment));
             }
             addMenuButton(Text.literal(favorite ? "★" : "☆").formatted(Formatting.WHITE),
@@ -462,14 +476,14 @@ public final class PunishScreenMenu extends Screen {
             popupY = popupTargetY(idx, popupHeight);
             for (int i = 0; i < choices.size(); i++) {
                 Punishment choice = choices.get(i);
-                addMenuButton(Text.literal(choice.label() + " · " + choice.duration()),
+                addRuleButton(Text.literal(choice.label() + " · " + choice.duration()),
                     popupX + 4, popupY + 4 + i * (buttonHeight + 2), popupWidth - 8, buttonHeight, false, b -> punish(choice));
             }
         }
 
         int footerY = panelTop + panelHeight - 39;
         // Keep the user's toggle for the in-chat /unmute notification.
-        if (!historyTab && !banTab && !otherTab) {
+        if (!historyTab && !otherTab) {
             boolean notifications = MuteNoticeSettings.isEnabled();
             addMenuButton(Text.literal("УВЕДОМЛЕНИЯ: " + (notifications ? "ВКЛ" : "ВЫКЛ")),
                 panelLeft + 10, footerY - 48, 150, 19, notifications, b -> {
@@ -477,7 +491,7 @@ public final class PunishScreenMenu extends Screen {
                     init();
                 });
         }
-        if (!historyTab && !banTab) {
+        if (!historyTab) {
             addMenuButton(Text.literal(otherTab ? "✓ ПОИСК ПО НИКУ" : "ПОИСК ПО НИКУ"),
                 panelLeft + 10, footerY - 25, 150, 19, otherTab, b -> {
                     otherTab = !otherTab;
@@ -814,7 +828,7 @@ public final class PunishScreenMenu extends Screen {
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
                 int color = outline.favorite()
-                    ? 0xFFFFD84D
+                    ? 0xFFD97820
                     : (hovered || outline.selected() ? 0xFFFFFFFF : 0xFFEAF6FF);
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
