@@ -3,16 +3,16 @@ package me.yt04ka.punishmenu.mixin;
 import java.util.Locale;
 import me.yt04ka.punishmenu.MuteHistory;
 import me.yt04ka.punishmenu.PunishmentHistory;
-import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ChatScreen.class)
+@Mixin(ClientPlayNetworkHandler.class)
 public abstract class ChatCommandHistoryMixin {
-    @Inject(method = "sendMessage", at = @At("RETURN"))
-    private void punishmenu$recordManualPunishment(String chatText, boolean addToHistory, CallbackInfo ci) {
+    @Inject(method = "sendChatCommand", at = @At("RETURN"))
+    private void punishmenu$recordSentCommand(String chatText, CallbackInfo ci) {
         if (chatText == null) return;
         String command = chatText.trim();
         if (command.startsWith("/")) command = command.substring(1);
@@ -20,6 +20,11 @@ public abstract class ChatCommandHistoryMixin {
         if (parts.length < 2) return;
 
         String root = parts[0].toLowerCase(Locale.ROOT);
+        if (root.equals("unmute")) {
+            PunishmentHistory.clearMutesForPlayer(parts[1]);
+            return;
+        }
+
         boolean permanentBan = root.equals("ban");
         boolean timedBan = root.equals("tempban");
         boolean mute = root.equals("mute") || root.equals("tempmute");
