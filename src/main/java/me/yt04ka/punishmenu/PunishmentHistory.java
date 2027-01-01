@@ -83,6 +83,17 @@ public final class PunishmentHistory {
     }
 
 
+    /** Removes only mute records for a player after an unmute command; bans remain intact. */
+    public static synchronized void clearMutesForPlayer(String player) {
+        if (player == null || player.isBlank()) return;
+        load();
+        String normalized = player.trim();
+        ENTRIES.removeIf(entry -> entry.type().equalsIgnoreCase("МУТ")
+            && entry.player().equalsIgnoreCase(normalized));
+        MuteHistory.removePlayer(normalized);
+        save();
+    }
+
     /** Removes only the locally recorded punishments for the requested player. */
     public static synchronized void clearPlayer(String player) {
         if (player == null || player.isBlank()) return;
