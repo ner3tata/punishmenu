@@ -451,17 +451,17 @@ public final class PunishScreenMenu extends Screen {
                     init();
                 });
                 addRuleButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x + arrowWidth + arrowGap, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
+                    x + arrowWidth + arrowGap, y, textWidth, buttonHeight, favorite, b -> punish(punishment));
             } else if (!key.isEmpty()) {
                 addRuleButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, textWidth, buttonHeight, false, favorite, b -> punish(punishment));
+                    x, y, textWidth, buttonHeight, favorite, b -> punish(punishment));
                 addMenuButton(Text.literal("›"), x + textWidth + arrowGap, y, arrowWidth, buttonHeight, false, favorite, b -> {
                     openSubmenu = openSubmenu.equals(key) ? "" : key;
                     init();
                 });
             } else {
                 addRuleButton(Text.literal(punishment.label() + " · " + punishment.duration()),
-                    x, y, columnWidth - starWidth, buttonHeight, false, favorite, b -> punish(punishment));
+                    x, y, columnWidth - starWidth, buttonHeight, favorite, b -> punish(punishment));
             }
             addMenuButton(Text.literal(favorite ? "★" : "☆").formatted(Formatting.WHITE),
                 x + columnWidth - starWidth, y, starWidth, buttonHeight, false, favorite, b -> toggleFavorite(punishment));
