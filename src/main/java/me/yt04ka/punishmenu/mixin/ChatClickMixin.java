@@ -85,8 +85,21 @@ public abstract class ChatClickMixin {
         int index = accessor.punishmenu$getMessageLineIndex(x, y);
         List<ChatHudLine.Visible> lines = accessor.punishmenu$getVisibleMessages();
         if (index < 0 || index >= lines.size()) return;
-        WordAtMouse clicked = punishmenu$getWordAtX(client.textRenderer, lines.get(index).content(), (int)x);
+        OrderedText clickedLine = lines.get(index).content();
+        WordAtMouse clicked = punishmenu$getWordAtX(client.textRenderer, clickedLine, (int)x);
         String clickedName = clicked == null ? null : clicked.word().replaceAll("^[^A-Za-z0-9_]+|[^A-Za-z0-9_]+$", "");
+
+        // The server's green "РАЗМУТИТЬ" chat action may be handled by vanilla
+        // without passing through sendChatCommand on every client/version.
+        // Clear the matching local mute entry directly when that exact action is clicked.
+        if (button == 0 && clicked != null && clicked.word().replaceAll("[^\\p{L}]", "")
+            .equalsIgnoreCase("РАЗМУТИТЬ")) {
+            String line = punishmenu$plainText(clickedLine);
+            Matcher unmuteMatcher = Pattern.compile("(?i)Игрок\\s+([A-Za-z0-9_]{3,16})\\s+успешно\\s+наказан").matcher(line);
+            if (unmuteMatcher.find()) {
+                PunishmentHistory.clearMutesForPlayer(unmuteMatcher.group(1));
+            }
+        }
         if (clicked != null && !clicked.highlighted() && !clickedName.isEmpty()
             && client.getNetworkHandler().getPlayerListEntry(clickedName) != null) {
             client.setScreen(new PunishScreenMenu(clickedName));
