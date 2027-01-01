@@ -561,7 +561,6 @@ public final class PunishScreenMenu extends Screen {
                             MinecraftClient client = MinecraftClient.getInstance();
                             if (client.getNetworkHandler() != null) {
                                 client.getNetworkHandler().sendChatCommand("unmute " + entry.player());
-                                PunishmentHistory.remove(entry);
                                 historyScroll = Math.min(historyScroll,
                                     Math.max(0, historyRows().size() - historyVisibleCount()));
                                 confirmClear = false;
@@ -828,7 +827,7 @@ public final class PunishScreenMenu extends Screen {
                 && mouseY >= outline.y() && mouseY < outline.y() + outline.height();
             if (hovered || outline.selected() || outline.favorite()) {
                 int color = outline.favorite()
-                    ? 0xFFD97820
+                    ? 0xFFFFC83D
                     : (hovered || outline.selected() ? 0xFFFFFFFF : 0xFFEAF6FF);
                 context.fill(outline.x(), outline.y(), outline.x() + outline.width(), outline.y() + 1, color);
                 context.fill(outline.x(), outline.y() + outline.height() - 1, outline.x() + outline.width(), outline.y() + outline.height(), color);
