@@ -808,9 +808,6 @@ public final class PunishScreenMenu extends Screen {
             context.fill(popupX + 2, popupY + 2, popupX + popupWidth - 2, popupY + popupHeight - 2, 0xFF302A23);
         }
         super.render(context, mouseX, mouseY, delta);
-        // Draw staff chat above the menu background and widgets, not behind the screen.
-        StaffChatOverlay.render(context);
-
         // Cyan outline for hover; selected tab gets a persistent blue outline.
         for (Outline outline : outlines) {
             boolean hovered = mouseX >= outline.x() && mouseX < outline.x() + outline.width()
