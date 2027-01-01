@@ -5,9 +5,7 @@
   "client": [
     "ChatClickMixin",
     "ChatHudAccessor",
-    "ChatCommandHistoryMixin",
-    "StaffChatCaptureMixin",
-    "StaffChatOverlayMixin"
+    "ChatCommandHistoryMixin"
   ],
   "injectors": {
     "defaultRequire": 1
